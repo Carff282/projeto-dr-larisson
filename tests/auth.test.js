@@ -287,3 +287,14 @@ test('obsolete root files stay removed', () => {
     assert.equal(existsSync(path.join(root, file)), false, file);
   }
 });
+
+test('cookie names use the __Host- prefix only with secure cookies', () => {
+  const { cookieNames } = require('../backend/auth/cookies');
+  assert.deepEqual(cookieNames(false), {
+    patientSession: 'paciente_session',
+    patientCsrf: 'paciente_csrf',
+    clinicSession: 'clinic_session',
+    clinicCsrf: 'clinic_csrf'
+  });
+  assert.ok(Object.values(cookieNames(true)).every(name => name.startsWith('__Host-')));
+});

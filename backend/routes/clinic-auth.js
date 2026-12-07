@@ -6,12 +6,13 @@ const { createCsrfMiddleware } = require('../auth/csrf');
 const { createLoginRateLimit } = require('../auth/rate-limit');
 const { createClinicAuthService } = require('../auth/clinic-service');
 const { writeAudit } = require('../audit');
+const { cookieNames } = require('../auth/cookies');
 
 function createClinicAuthRouter({ config, pool, dummyPasswordHash }) {
   const router = express.Router();
-  const sessionCookieName = config.secureCookies ? '__Host-clinic_session' : 'clinic_session';
+  const { clinicSession: sessionCookieName, clinicCsrf } = cookieNames(config.secureCookies);
   const csrf = createCsrfMiddleware({
-    cookieName: config.secureCookies ? '__Host-clinic_csrf' : 'clinic_csrf',
+    cookieName: clinicCsrf,
     secureCookies: config.secureCookies,
     appOrigin: config.appOrigin
   });

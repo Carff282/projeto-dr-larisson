@@ -5,15 +5,17 @@ const express = require('express');
 const { parseCookies } = require('../auth/session');
 const { createCsrfMiddleware } = require('../auth/csrf');
 const { createAuthService } = require('../auth/service');
+const { cookieNames } = require('../auth/cookies');
 const { validateAnswers } = require('../questionnaires');
 const { withAuditedMutation, writeAudit } = require('../audit');
 const { UUID_PATTERN } = require('../validation');
+const { failsWith, handleRouteFailure } = require('./failure');
 
 function createPatientPortalRouter({ config, pool, dummyPasswordHash }) {
   const router = express.Router();
-  const sessionCookieName = config.secureCookies ? '__Host-paciente_session' : 'paciente_session';
+  const cookies = cookieNames(config.secureCookies);
   const csrf = createCsrfMiddleware({
-    cookieName: config.secureCookies ? '__Host-paciente_csrf' : 'paciente_csrf',
+    cookieName: cookies.patientCsrf,
     secureCookies: config.secureCookies,
     appOrigin: config.appOrigin
   });
@@ -24,66 +26,62 @@ function createPatientPortalRouter({ config, pool, dummyPasswordHash }) {
     next();
   });
 
-  async function getPatient(req, res) {
-    const patient = await authService.getPatient(parseCookies(req.headers.cookie).get(sessionCookieName));
-    if (!patient) {
-      res.status(401).json({ error: 'Sessão inválida ou expirada.' });
-      return null;
+  async function requirePatient(req, res, next) {
+    req.patient = await authService.getPatient(parseCookies(req.headers.cookie).get(cookies.patientSession));
+    if (!req.patient) return res.status(401).json({ error: 'Sessão inválida ou expirada.' });
+    if (req.patient.must_change_password) {
+      return res.status(428).json({ error: 'Defina uma nova senha antes de acessar o acompanhamento.' });
     }
-    if (patient.must_change_password) {
-      res.status(428).json({ error: 'Defina uma nova senha antes de acessar o acompanhamento.' });
-      return null;
-    }
-    return patient;
+    next();
   }
 
-  router.get('/dashboard', async (req, res) => {
-    try {
-      const session = await getPatient(req, res);
-      if (!session) return;
-
+  router.get('/dashboard',
+    failsWith('Falha ao carregar o painel do paciente.', 'Não foi possível carregar suas informações agora.'),
+    requirePatient,
+    async (req, res) => {
+      const { patient } = req;
       const [profile, steps, records, assignments, correctionRequests] = await Promise.all([
         pool.query(
           `SELECT display_name, birth_date, phone, contact_email
            FROM patients
            WHERE id = $1`,
-          [session.id]
+          [patient.id]
         ),
         pool.query(
           `SELECT id, title, patient_summary AS summary, status, position, target_date, completed_at
            FROM patient_treatment_steps
            WHERE patient_id = $1
            ORDER BY position, created_at`,
-          [session.id]
+          [patient.id]
         ),
         pool.query(
           `SELECT id, attended_on, title, patient_summary AS summary
            FROM patient_treatment_records
            WHERE patient_id = $1
            ORDER BY attended_on DESC, created_at DESC`,
-          [session.id]
+          [patient.id]
         ),
         pool.query(
           `SELECT id, questionnaire_key AS key, title, status, released_at, completed_at
            FROM patient_questionnaire_assignments
            WHERE patient_id = $1
            ORDER BY released_at DESC`,
-          [session.id]
+          [patient.id]
         ),
         pool.query(
           `SELECT id, requested_field, message, status, created_at, reviewed_at
            FROM patient_profile_correction_requests
            WHERE patient_id = $1
            ORDER BY created_at DESC`,
-          [session.id]
+          [patient.id]
         )
       ]);
 
       if (!profile.rows[0]) return res.status(404).json({ error: 'Perfil não encontrado.' });
       await writeAudit(pool, {
         actorType: 'patient',
-        actorId: session.id,
-        patientId: session.id,
+        actorId: patient.id,
+        patientId: patient.id,
         action: 'patient.dashboard_access',
         resourceType: 'patient_dashboard'
       });
@@ -94,17 +92,13 @@ function createPatientPortalRouter({ config, pool, dummyPasswordHash }) {
         questionnaires: assignments.rows,
         correctionRequests: correctionRequests.rows
       });
-    } catch {
-      console.error('Falha ao carregar o painel do paciente.');
-      res.status(500).json({ error: 'Não foi possível carregar suas informações agora.' });
-    }
-  });
+    });
 
-  router.post('/profile/corrections', csrf.protectMutation, async (req, res) => {
-    try {
-      const session = await getPatient(req, res);
-      if (!session) return;
-
+  router.post('/profile/corrections', csrf.protectMutation,
+    failsWith('Falha ao registrar uma solicitação de correção cadastral.', 'Não foi possível enviar a solicitação agora.'),
+    requirePatient,
+    async (req, res) => {
+      const { patient } = req;
       const allowedFields = new Set(['display_name', 'birth_date', 'phone', 'contact_email']);
       const field = req.body?.field;
       const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
@@ -118,65 +112,59 @@ function createPatientPortalRouter({ config, pool, dummyPasswordHash }) {
           `INSERT INTO patient_profile_correction_requests
              (id, patient_id, requested_field, message)
            VALUES ($1, $2, $3, $4)`,
-          [randomUUID(), session.id, field, message]
+          [randomUUID(), patient.id, field, message]
         ),
         () => ({
           actorType: 'patient',
-          actorId: session.id,
-          patientId: session.id,
+          actorId: patient.id,
+          patientId: patient.id,
           action: 'patient.profile_correction_requested',
           resourceType: 'profile_correction_request',
           metadata: { requestedField: field }
         })
       );
       res.status(201).json({ submitted: true });
-    } catch {
-      console.error('Falha ao registrar uma solicitação de correção cadastral.');
-      res.status(500).json({ error: 'Não foi possível enviar a solicitação agora.' });
-    }
-  });
+    });
 
-  router.get('/questionnaires/:assignmentId', async (req, res) => {
-    try {
-      const session = await getPatient(req, res);
-      if (!session) return;
+  router.get('/questionnaires/:assignmentId',
+    failsWith('Falha ao carregar um questionário do paciente.', 'Não foi possível carregar este questionário agora.'),
+    requirePatient,
+    async (req, res) => {
+      const { patient } = req;
       if (!UUID_PATTERN.test(req.params.assignmentId)) return res.status(404).json({ error: 'Questionário não encontrado.' });
 
       const result = await pool.query(
         `SELECT id, title, instructions, questions, status, answers, released_at, completed_at
          FROM patient_questionnaire_assignments
          WHERE id = $1 AND patient_id = $2`,
-        [req.params.assignmentId, session.id]
+        [req.params.assignmentId, patient.id]
       );
       const assignment = result.rows[0];
       if (!assignment) return res.status(404).json({ error: 'Questionário não encontrado.' });
       await writeAudit(pool, {
         actorType: 'patient',
-        actorId: session.id,
-        patientId: session.id,
+        actorId: patient.id,
+        patientId: patient.id,
         action: 'patient.questionnaire_access',
         resourceType: 'questionnaire_assignment',
         resourceId: req.params.assignmentId,
         metadata: { status: assignment.status }
       });
       res.json({ questionnaire: assignment });
-    } catch {
-      console.error('Falha ao carregar um questionário do paciente.');
-      res.status(500).json({ error: 'Não foi possível carregar este questionário agora.' });
-    }
-  });
+    });
 
-  router.post('/questionnaires/:assignmentId/responses', csrf.protectMutation, async (req, res) => {
-    try {
-      const session = await getPatient(req, res);
-      if (!session) return;
+  router.post('/questionnaires/:assignmentId/responses', csrf.protectMutation,
+    failsWith('Falha ao salvar respostas de um questionário.', 'Não foi possível enviar suas respostas agora.'),
+    requirePatient,
+    async (req, res) => {
+      const { patient } = req;
       if (!UUID_PATTERN.test(req.params.assignmentId)) return res.status(404).json({ error: 'Questionário não encontrado.' });
 
       const result = await pool.query(
         `SELECT questions, status
          FROM patient_questionnaire_assignments
          WHERE id = $1 AND patient_id = $2`,
-        [req.params.assignmentId, session.id]
+        [req.params.assignmentId, patient.id]
       );
       const assignment = result.rows[0];
       if (!assignment) return res.status(404).json({ error: 'Questionário não encontrado.' });
@@ -195,7 +183,7 @@ function createPatientPortalRouter({ config, pool, dummyPasswordHash }) {
            SET answers = $3::jsonb, status = 'completed', completed_at = NOW()
            WHERE id = $1 AND patient_id = $2 AND status = 'available' AND answers IS NULL
            RETURNING id`,
-          [req.params.assignmentId, session.id, JSON.stringify(req.body.answers)]
+          [req.params.assignmentId, patient.id, JSON.stringify(req.body.answers)]
         );
         if (!saved.rowCount) {
           await client.query('ROLLBACK');
@@ -203,8 +191,8 @@ function createPatientPortalRouter({ config, pool, dummyPasswordHash }) {
         }
         await writeAudit(client, {
           actorType: 'patient',
-          actorId: session.id,
-          patientId: session.id,
+          actorId: patient.id,
+          patientId: patient.id,
           action: 'patient.questionnaire_submitted',
           resourceType: 'questionnaire_assignment',
           resourceId: req.params.assignmentId
@@ -218,11 +206,9 @@ function createPatientPortalRouter({ config, pool, dummyPasswordHash }) {
       }
 
       res.status(201).json({ status: 'completed' });
-    } catch {
-      console.error('Falha ao salvar respostas de um questionário.');
-      res.status(500).json({ error: 'Não foi possível enviar suas respostas agora.' });
-    }
-  });
+    });
+
+  router.use(handleRouteFailure);
 
   return router;
 }

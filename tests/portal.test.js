@@ -735,3 +735,28 @@ test('clinic staff can follow up and release questionnaires but only the dentist
   assert.equal(record.status, 201);
   assert.ok(server.pool.auditEvents.slice(auditCount).some(event => event.action === 'clinic.treatment_record_created'));
 });
+
+test('a database failure during session lookup returns the route message as JSON', async t => {
+  const server = await startPortalServer();
+  t.after(() => server.close());
+  server.pool.query = async () => {
+    throw new Error('banco indisponível');
+  };
+  const silenced = t.mock.method(console, 'error', () => {});
+
+  const clinicList = await fetch(`${server.url}/api/clinic/patients`, {
+    headers: { Cookie: `clinic_session=${CLINIC_TOKEN}` }
+  });
+  assert.equal(clinicList.status, 500);
+  assert.deepEqual(await clinicList.json(), { error: 'Não foi possível carregar a lista agora.' });
+
+  const dashboard = await fetch(`${server.url}/api/patient/dashboard`, {
+    headers: { Cookie: `paciente_session=${PATIENT_TOKEN}` }
+  });
+  assert.equal(dashboard.status, 500);
+  assert.deepEqual(await dashboard.json(), { error: 'Não foi possível carregar suas informações agora.' });
+  assert.deepEqual(silenced.mock.calls.map(call => call.arguments[0]), [
+    'Falha ao carregar a lista clínica de pacientes.',
+    'Falha ao carregar o painel do paciente.'
+  ]);
+});

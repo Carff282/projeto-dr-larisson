@@ -7,11 +7,11 @@ const { createAuthService } = require('../auth/service');
 const { hashPassword } = require('../auth/password');
 const { createSessionValues, hashToken, parseCookies, serializeCookie } = require('../auth/session');
 const { writeAudit } = require('../audit');
+const { cookieNames } = require('../auth/cookies');
 
 function createAuthRouter({ config, pool, dummyPasswordHash }) {
   const router = express.Router();
-  const sessionCookieName = config.secureCookies ? '__Host-paciente_session' : 'paciente_session';
-  const csrfCookieName = config.secureCookies ? '__Host-paciente_csrf' : 'paciente_csrf';
+  const { patientSession: sessionCookieName, patientCsrf: csrfCookieName } = cookieNames(config.secureCookies);
   const authService = createAuthService({ pool, dummyPasswordHash });
   const csrf = createCsrfMiddleware({
     cookieName: csrfCookieName,
