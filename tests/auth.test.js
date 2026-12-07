@@ -267,6 +267,20 @@ test('Poppins is self-hosted and the CSP allows no external font hosts', async t
   }
 });
 
+test('public page images have space-free names and are served', async t => {
+  const server = await startTestServer();
+  t.after(() => server.close());
+
+  const html = await (await fetch(`${server.url}/`)).text();
+  const sources = [...html.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map(match => match[1]);
+  assert.ok(sources.includes('assets/larisson-perfil-1.jpeg'));
+  assert.ok(sources.includes('assets/larisson-perfil-2.jpeg'));
+  for (const src of sources) {
+    assert.doesNotMatch(src, /\s/, src);
+    assert.equal((await fetch(`${server.url}/${src}`)).status, 200, src);
+  }
+});
+
 test('obsolete root files stay removed', () => {
   const root = path.resolve(__dirname, '..');
   for (const file of ['main.js', 'style.css', 'anotaçao para css']) {
