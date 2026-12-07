@@ -158,6 +158,7 @@ function createPortalPool(questionnaireKey = 'neuropsychological-assessment') {
         request.reviewed_at = new Date('2026-06-01T13:00:00Z');
         return { rows: [{ id: request.id }], rowCount: 1 };
       }
+      if (sql.includes('INSERT INTO patient_treatment_records')) return { rows: [], rowCount: 1 };
       if (sql.includes('FROM patient_treatment_records')) {
         const record = {
             id: '20000000-0000-4000-8000-000000000001',
@@ -692,4 +693,45 @@ test('patient questionnaire routes answer 404 for malformed assignment ids', asy
 
   const anonymous = await fetch(`${server.url}/api/patient/questionnaires/nao-e-um-uuid`);
   assert.equal(anonymous.status, 401);
+});
+
+test('clinic staff can follow up and release questionnaires but only the dentist edits the record', async t => {
+  const server = await startPortalServer();
+  t.after(() => server.close());
+  const clinicCsrf = await issueCsrf(server, 'clinic/auth');
+  const asStaff = (method, path, body = {}) => fetch(`${server.url}/api/clinic/patients/${PATIENT_ID}${path}`, {
+    method,
+    headers: {
+      Origin: ORIGIN,
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': clinicCsrf.csrfToken,
+      Cookie: `clinic_session=${CLINIC_STAFF_TOKEN}; ${clinicCsrf.cookie}`
+    },
+    body: JSON.stringify(body)
+  });
+  const auditCount = server.pool.auditEvents.length;
+
+  const forbidden = [
+    ['PATCH', '', { displayName: 'Nome Alterado' }],
+    ['POST', '/steps', { title: 'Etapa', summary: 'Resumo' }],
+    ['PATCH', `/steps/${ASSIGNMENT_ID}`, { status: 'completed' }],
+    ['POST', `/corrections/${ASSIGNMENT_ID}/review`]
+  ];
+  for (const [method, path, body] of forbidden) {
+    const response = await asStaff(method, path, body);
+    assert.equal(response.status, 403, `${method} ${path}`);
+  }
+  assert.equal(server.pool.auditEvents.length, auditCount);
+
+  const release = await asStaff('POST', '/questionnaires', { key: 'neuropsychological-assessment' });
+  assert.equal(release.status, 201);
+
+  const record = await asStaff('POST', '/records', {
+    attendedOn: '2026-06-01',
+    title: 'Consulta de acompanhamento',
+    summary: 'Paciente estável.',
+    professionalNotes: 'Observação profissional fictícia.'
+  });
+  assert.equal(record.status, 201);
+  assert.ok(server.pool.auditEvents.slice(auditCount).some(event => event.action === 'clinic.treatment_record_created'));
 });

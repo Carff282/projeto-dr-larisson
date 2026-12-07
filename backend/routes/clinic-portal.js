@@ -439,6 +439,7 @@ function createClinicPortalRouter({ config, pool, dummyPasswordHash }) {
     try {
       const clinician = await getClinician(req, res);
       if (!clinician) return;
+      if (!requireDentist(clinician, res)) return;
       if (!UUID_PATTERN.test(req.params.patientId)) return res.status(404).json({ error: 'Paciente não encontrado.' });
       if (!await requirePatientAccess(clinician, req.params.patientId, res)) return;
 
@@ -483,6 +484,7 @@ function createClinicPortalRouter({ config, pool, dummyPasswordHash }) {
     try {
       const clinician = await getClinician(req, res);
       if (!clinician) return;
+      if (!requireDentist(clinician, res)) return;
       if (!UUID_PATTERN.test(req.params.patientId)) return res.status(404).json({ error: 'Paciente não encontrado.' });
       if (!await requirePatientAccess(clinician, req.params.patientId, res)) return;
 
@@ -528,6 +530,7 @@ function createClinicPortalRouter({ config, pool, dummyPasswordHash }) {
     try {
       const clinician = await getClinician(req, res);
       if (!clinician) return;
+      if (!requireDentist(clinician, res)) return;
       if (!UUID_PATTERN.test(req.params.patientId) || !UUID_PATTERN.test(req.params.stepId)) {
         return res.status(404).json({ error: 'Etapa não encontrada.' });
       }
@@ -752,6 +755,7 @@ function createClinicPortalRouter({ config, pool, dummyPasswordHash }) {
     try {
       const clinician = await getClinician(req, res);
       if (!clinician) return;
+      if (!requireDentist(clinician, res)) return;
       if (!UUID_PATTERN.test(req.params.patientId) || !UUID_PATTERN.test(req.params.requestId)) {
         return res.status(404).json({ error: 'Solicitação não encontrada.' });
       }
