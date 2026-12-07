@@ -45,6 +45,8 @@ O paciente só recebe acesso a um questionário depois que a equipe libera uma a
    npm run db:migrate
    ```
 
+   As migrações ficam em `backend/migrations/` (`001_inicial.sql`, `002_...`). O comando cria a tabela `schema_migrations` e aplica, em ordem e cada uma na sua transação, só as versões que ainda não constam nela. Um banco criado antes desse controle é reconhecido como versão 001 sem recriar tabelas. Para mudar o banco, crie um novo arquivo numerado; não edite uma migração já aplicada.
+
 4. Crie o acesso **fictício** da clínica:
 
    ```powershell

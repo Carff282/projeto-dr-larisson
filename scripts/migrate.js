@@ -1,10 +1,8 @@
 'use strict';
 
-const fs = require('node:fs/promises');
-const path = require('node:path');
 const { loadConfig } = require('../backend/config');
 const { createPool } = require('../backend/db');
-const { questionnaireClinicalValidation } = require('../backend/questionnaires');
+const { runMigrations } = require('../backend/migrations');
 
 async function migrate() {
   const config = loadConfig();
@@ -13,32 +11,11 @@ async function migrate() {
   }
 
   const pool = createPool(config);
-  const migration = await fs.readFile(path.join(__dirname, '..', 'backend', 'schema.sql'), 'utf8');
-
   try {
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query(migration);
-      for (const review of questionnaireClinicalValidation) {
-        await client.query(
-          `INSERT INTO questionnaire_clinical_reviews
-             (questionnaire_key, version, status, review_notes)
-           VALUES ($1, $2, 'pending', $3::jsonb)
-             ON CONFLICT (questionnaire_key, version)
-             DO UPDATE SET review_notes = EXCLUDED.review_notes, updated_at = NOW()
-             WHERE questionnaire_clinical_reviews.status = 'pending'`,
-          [review.key, review.version, JSON.stringify(review.notes)]
-        );
-      }
-      await client.query('COMMIT');
-      console.log('Estrutura local do banco preparada.');
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
-    }
+    const applied = await runMigrations(pool, { log: message => console.log(message) });
+    console.log(applied.length
+      ? 'Estrutura local do banco preparada.'
+      : 'Banco local já está na versão mais recente.');
   } finally {
     await pool.end();
   }
