@@ -228,3 +228,19 @@ test('public and patient pages link to the public site without exposing the clin
   assert.equal(clinicLogin.status, 200);
   assert.match(await clinicLogin.text(), /ACESSO RESTRITO/);
 });
+
+test('site script is served while server-side scripts are not public', async t => {
+  const server = await startTestServer();
+  t.after(() => server.close());
+
+  const publicHtml = await (await fetch(`${server.url}/`)).text();
+  assert.match(publicHtml, /<script src="\.\/site\/js\/main\.js" defer><\/script>/);
+
+  const siteScript = await fetch(`${server.url}/site/js/main.js`);
+  assert.equal(siteScript.status, 200);
+  assert.match(siteScript.headers.get('content-type'), /javascript/);
+
+  for (const file of ['backup.js', 'migrate.js', 'seed-clinic.js', 'seed-demo.js', 'main.js']) {
+    assert.equal((await fetch(`${server.url}/scripts/${file}`)).status, 404, `/scripts/${file}`);
+  }
+});
