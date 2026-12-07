@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050814">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Meu acompanhamento | Área do Paciente</title>
+  <link rel="stylesheet" href="/CSS/style.css">
+  <link rel="stylesheet" href="/paciente/portal.css">
+  <script type="module" src="/paciente/js/painel.js"></script>
+</head>
+<body class="portal-page">
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <header class="portal-header">
+    <a class="portal-brand" href="/" aria-label="Voltar ao site Dr. Larisson De Lara">
+      <img src="/assets/img-logo.jpg" width="600" height="338" alt="">
+      <span>Área do Paciente</span>
+    </a>
+    <button class="portal-logout" id="logout-button" type="button">Sair</button>
+  </header>
+
+  <main class="portal-main portal-main--dashboard" id="conteudo" tabindex="-1">
+    <div class="portal-content">
+      <section class="portal-welcome" aria-labelledby="panel-title">
+        <p class="portal-eyebrow">SEU ACOMPANHAMENTO</p>
+        <h1 id="panel-title">Olá, <span id="patient-name">...</span></h1>
+        <p>Veja seu progresso e o que sua equipe disponibilizou.</p>
+        <p id="panel-status" class="portal-status" aria-live="polite" role="status"></p>
+      </section>
+
+      <section class="portal-metrics" aria-label="Resumo do acompanhamento">
+        <article class="portal-metric">
+          <span>Etapas concluídas</span>
+          <strong id="metric-progress">—</strong>
+          <small id="metric-progress-detail">Atualizado pela clínica</small>
+        </article>
+        <article class="portal-metric">
+          <span>Questionários para responder</span>
+          <strong id="metric-questionnaires">—</strong>
+          <small>Liberados pela equipe</small>
+        </article>
+      </section>
+
+      <section class="portal-panel portal-next-step" aria-labelledby="next-step-title">
+        <p class="portal-eyebrow">SEU PLANO</p>
+        <h2 id="next-step-title">Etapa atual ou próxima</h2>
+        <p id="next-step-summary" aria-live="polite">Carregando seu acompanhamento...</p>
+      </section>
+
+      <section class="portal-section portal-section--primary" aria-labelledby="questionnaires-title">
+        <div class="portal-section-heading">
+          <div>
+            <p class="portal-eyebrow">PARA VOCÊ</p>
+            <h2 id="questionnaires-title">Questionários</h2>
+          </div>
+          <p>Responda os formulários liberados pela equipe.</p>
+        </div>
+        <div id="questionnaire-list" class="portal-questionnaire-list"></div>
+      </section>
+
+      <details class="portal-accordion">
+        <summary>
+          <span>Gráficos do acompanhamento</span>
+          <span class="portal-accordion-hint">3 gráficos</span>
+        </summary>
+        <div class="portal-accordion-content">
+          <p class="portal-muted">Resumo visual das etapas e registros — não representa avaliação de saúde.</p>
+          <div class="portal-chart-grid">
+            <figure class="portal-panel portal-chart-card">
+              <figcaption>
+                <h3>Etapas do plano</h3>
+                <p>Concluídas em relação ao total.</p>
+              </figcaption>
+              <div id="progress-chart" class="portal-chart portal-chart--donut"></div>
+            </figure>
+            <figure class="portal-panel portal-chart-card">
+              <figcaption>
+                <h3>Atendimentos por mês</h3>
+                <p>Registros dos últimos seis meses.</p>
+              </figcaption>
+              <div id="visits-chart" class="portal-chart"></div>
+            </figure>
+            <figure class="portal-panel portal-chart-card">
+              <figcaption>
+                <h3>Questionários enviados</h3>
+                <p>Respostas nos últimos seis meses.</p>
+              </figcaption>
+              <div id="questionnaires-chart" class="portal-chart"></div>
+            </figure>
+          </div>
+        </div>
+      </details>
+
+      <details class="portal-accordion">
+        <summary>
+          <span>Plano e histórico de atendimentos</span>
+          <span class="portal-accordion-hint">Consultar detalhes</span>
+        </summary>
+        <div class="portal-accordion-content">
+          <section aria-labelledby="steps-title">
+            <h2 id="steps-title" class="portal-subheading">Etapas do plano</h2>
+            <ol id="treatment-steps" class="portal-timeline"></ol>
+          </section>
+          <section class="portal-subsection" aria-labelledby="records-title">
+            <h2 id="records-title" class="portal-subheading">Atendimentos</h2>
+            <ol id="treatment-records" class="portal-timeline"></ol>
+          </section>
+        </div>
+      </details>
+
+      <details class="portal-accordion">
+        <summary>
+          <span>Meus dados pessoais</span>
+          <span class="portal-accordion-hint">Ver ou pedir correção</span>
+        </summary>
+        <div class="portal-accordion-content">
+          <p class="portal-muted">Para alterar um dado, envie uma solicitação à equipe da clínica.</p>
+          <dl id="patient-profile" class="portal-profile-grid"></dl>
+          <form id="correction-form" class="portal-panel portal-form-grid">
+            <h3>Solicitar correção</h3>
+            <div class="portal-field">
+              <label for="correction-field">Dado a corrigir</label>
+              <select id="correction-field" name="field" required>
+                <option value="">Selecione</option>
+                <option value="display_name">Nome</option>
+                <option value="birth_date">Data de nascimento</option>
+                <option value="phone">Telefone</option>
+                <option value="contact_email">E-mail de contato</option>
+              </select>
+            </div>
+            <div class="portal-field">
+              <label for="correction-message">Solicitação</label>
+              <textarea id="correction-message" name="message" rows="3" maxlength="500" required></textarea>
+              <small>Não inclua dados de saúde nesta solicitação.</small>
+            </div>
+            <p id="correction-status" class="portal-status" aria-live="polite" role="status"></p>
+            <button class="portal-button" type="submit">Enviar solicitação</button>
+          </form>
+          <ul id="correction-request-list" class="portal-correction-list" aria-label="Solicitações de correção enviadas"></ul>
+        </div>
+      </details>
+
+      <p class="portal-demo-notice">
+        Demonstração local: não insira dados reais de saúde ou dados pessoais.
+      </p>
+    </div>
+  </main>
+
+  <dialog id="questionnaire-dialog" class="portal-dialog" aria-labelledby="questionnaire-dialog-title">
+    <div class="portal-dialog-header">
+      <div>
+        <p class="portal-eyebrow">QUESTIONÁRIO LIBERADO</p>
+        <h2 id="questionnaire-dialog-title"></h2>
+      </div>
+      <button id="close-questionnaire" class="portal-dialog-close" type="button" aria-label="Fechar questionário">Fechar</button>
+    </div>
+    <p id="questionnaire-instructions" class="portal-intro"></p>
+    <p class="portal-notice">
+      Para orientações sobre seu tratamento, fale diretamente com seu médico.
+    </p>
+    <form id="questionnaire-form" class="portal-questionnaire-form">
+      <div id="questionnaire-questions"></div>
+      <p id="questionnaire-status" class="portal-status" aria-live="polite" role="status"></p>
+      <div class="portal-dialog-actions">
+        <button id="cancel-questionnaire" class="portal-button portal-button--secondary" type="button">Cancelar</button>
+        <button id="submit-questionnaire" class="portal-button" type="submit">Enviar respostas</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

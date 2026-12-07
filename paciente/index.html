@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050814">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Área do Paciente | Dr. Larisson De Lara</title>
+  <link rel="stylesheet" href="/CSS/style.css">
+  <link rel="stylesheet" href="/paciente/portal.css">
+</head>
+<body class="portal-page">
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <header class="portal-header">
+    <a class="portal-brand" href="/" aria-label="Voltar ao site Dr. Larisson De Lara">
+      <img src="/assets/img-logo.jpg" width="600" height="338" alt="">
+      <span>Área do Paciente</span>
+    </a>
+    <a class="portal-back" href="/">Voltar ao site</a>
+  </header>
+
+  <main class="portal-main" id="conteudo" tabindex="-1">
+    <section class="portal-card" aria-labelledby="login-title">
+      <p class="portal-eyebrow">ACESSO INDIVIDUAL</p>
+      <h1 id="login-title">Bem-vindo(a)</h1>
+      <p class="portal-intro">Entre com o e-mail cadastrado pela equipe da clínica.</p>
+
+      <form id="login-form" class="portal-form" novalidate>
+        <div class="portal-field">
+          <label for="email">E-mail</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autocomplete="username"
+            inputmode="email"
+            maxlength="254"
+            required
+            aria-describedby="email-hint"
+          >
+          <small id="email-hint">Use o endereço de e-mail associado à sua conta.</small>
+        </div>
+
+        <div class="portal-field">
+          <label for="password">Senha</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            minlength="12"
+            maxlength="1024"
+            required
+            aria-describedby="password-hint"
+          >
+          <small id="password-hint">A senha deve ter pelo menos 12 caracteres.</small>
+        </div>
+
+        <button class="btn btn-primary portal-submit" type="submit">Entrar com segurança</button>
+        <p id="login-status" class="portal-status" aria-live="polite" role="status"></p>
+      </form>
+
+      <div class="portal-recovery">
+        <h2>Precisa redefinir sua senha?</h2>
+        <p>Por segurança, a redefinição deve ser solicitada diretamente à equipe da clínica. Não envie sua senha pelo WhatsApp.</p>
+        <a
+          href="https://wa.me/559991699532?text=Ol%C3%A1%2C%20preciso%20de%20ajuda%20para%20redefinir%20o%20acesso%20%C3%A0%20%C3%A1rea%20do%20paciente."
+          rel="noopener noreferrer"
+        >Solicitar ajuda com o acesso</a>
+      </div>
+
+      <p class="portal-privacy">Seus dados de acesso não são salvos neste navegador. O acesso é validado pelo serviço local da aplicação.</p>
+    </section>
+  </main>
+  <script src="/paciente/login.js" defer></script>
+</body>
+</html>

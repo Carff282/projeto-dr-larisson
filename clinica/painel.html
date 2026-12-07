@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050814">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Painel clínico | Dr. Larisson</title>
+  <link rel="stylesheet" href="/CSS/style.css">
+  <link rel="stylesheet" href="/paciente/portal.css">
+  <script type="module" src="/clinica/js/painel.js"></script>
+</head>
+<body class="portal-page">
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <header class="portal-header">
+    <a class="portal-brand" href="/" aria-label="Voltar ao site Dr. Larisson De Lara">
+      <img src="/assets/img-logo.jpg" width="600" height="338" alt="">
+      <span>Painel clínico</span>
+    </a>
+    <button id="clinic-logout" class="portal-logout" type="button">Sair</button>
+  </header>
+  <main class="portal-main portal-main--dashboard" id="conteudo" tabindex="-1">
+    <div class="portal-content">
+      <section class="portal-welcome" aria-labelledby="clinic-title">
+        <p class="portal-eyebrow">ACESSO RESTRITO À EQUIPE</p>
+        <h1 id="clinic-title">Acompanhamento clínico</h1>
+        <p id="clinic-greeting">Carregando sessão...</p>
+        <p class="portal-demo-notice">
+          Demonstração local: utilize somente o paciente fictício. As atualizações aparecem ao entrar ou atualizar o painel; não há alertas em tempo real.
+        </p>
+        <p id="clinic-status" class="portal-status" aria-live="polite" role="status"></p>
+      </section>
+
+      <section id="clinic-updates" class="portal-section" aria-labelledby="clinic-updates-title" hidden>
+        <div class="portal-section-heading">
+          <div>
+            <p class="portal-eyebrow">ACOMPANHAMENTO</p>
+            <h2 id="clinic-updates-title">Respostas aguardando revisão médica</h2>
+          </div>
+          <p>As novas respostas ficam disponíveis neste painel após atualização da página.</p>
+        </div>
+        <ol id="clinic-updates-list" class="portal-timeline"></ol>
+      </section>
+
+      <section class="portal-panel portal-clinic-select" aria-labelledby="patient-select-title">
+        <div class="portal-field">
+          <label id="patient-select-title" for="patient-select">Paciente</label>
+          <select id="patient-select" required>
+            <option value="">Selecione um paciente</option>
+          </select>
+        </div>
+        <p id="patient-demo-label" class="portal-muted"></p>
+      </section>
+
+      <section class="portal-section" aria-labelledby="create-patient-title" data-dentist-only hidden>
+        <div class="portal-section-heading">
+          <div>
+            <p class="portal-eyebrow">CADASTRO CONTROLADO</p>
+            <h2 id="create-patient-title">Criar acesso de paciente</h2>
+          </div>
+          <p>Somente o médico responsável cria e libera contas.</p>
+        </div>
+        <form id="create-patient-form" class="portal-panel portal-form-grid">
+          <div class="portal-field">
+            <label for="new-patient-name">Nome completo</label>
+            <input id="new-patient-name" name="displayName" maxlength="120" autocomplete="name" required>
+          </div>
+          <div class="portal-field">
+            <label for="new-patient-email">E-mail de acesso</label>
+            <input id="new-patient-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+          </div>
+          <div class="portal-field">
+            <label for="new-patient-phone">Telefone (opcional)</label>
+            <input id="new-patient-phone" name="phone" type="tel" maxlength="30" autocomplete="tel">
+          </div>
+          <div class="portal-field">
+            <label for="new-patient-birth-date">Data de nascimento (opcional)</label>
+            <input id="new-patient-birth-date" name="birthDate" type="date" autocomplete="bday">
+          </div>
+          <p id="create-patient-status" class="portal-status" aria-live="polite" role="status"></p>
+          <button class="portal-button" type="submit">Criar conta e liberar acesso</button>
+        </form>
+      </section>
+
+      <div id="clinic-workspace" hidden>
+        <section class="portal-section" aria-labelledby="clinic-profile-title">
+          <div class="portal-section-heading">
+            <div>
+              <p class="portal-eyebrow">CADASTRO</p>
+              <h2 id="clinic-profile-title">Dados do paciente</h2>
+            </div>
+          </div>
+          <p id="patient-access-status" class="portal-notice" aria-live="polite"></p>
+          <form id="patient-profile-form" class="portal-panel portal-form-grid">
+            <div class="portal-field">
+              <label for="patient-display-name">Nome completo</label>
+              <input id="patient-display-name" name="displayName" maxlength="120" required>
+            </div>
+            <div class="portal-field">
+              <label for="patient-birth-date">Data de nascimento</label>
+              <input id="patient-birth-date" name="birthDate" type="date">
+            </div>
+            <div class="portal-field">
+              <label for="patient-phone">Telefone</label>
+              <input id="patient-phone" name="phone" type="tel" maxlength="30">
+            </div>
+            <div class="portal-field">
+              <label for="patient-contact-email">E-mail de contato</label>
+              <input id="patient-contact-email" name="contactEmail" type="email" maxlength="254">
+            </div>
+            <p id="profile-status" class="portal-status" aria-live="polite" role="status"></p>
+            <button class="portal-button" type="submit" data-dentist-only hidden>Salvar cadastro</button>
+            <button id="reset-patient-access" class="portal-button portal-button--secondary" type="button" data-dentist-only hidden>Redefinir acesso (somente médico)</button>
+          </form>
+          <div class="portal-panel portal-form-grid" data-dentist-only hidden>
+            <h3>Encerramento do acesso ao portal</h3>
+            <p class="portal-muted">Desativa imediatamente o login, invalida sessões e remove o e-mail de autenticação. O prontuário e o e-mail de contato do cadastro clínico não são apagados.</p>
+            <button id="deactivate-patient-access" class="portal-button portal-button--secondary" type="button">Desativar acesso do paciente</button>
+            <p id="deactivate-access-status" class="portal-status" aria-live="polite" role="status"></p>
+          </div>
+          <div class="portal-section-heading portal-correction-heading">
+            <h3>Solicitações de correção cadastral</h3>
+          </div>
+          <div id="clinic-corrections" class="portal-clinic-questionnaires"></div>
+        </section>
+
+        <section class="portal-section" aria-labelledby="clinic-steps-title">
+          <div class="portal-section-heading">
+            <div>
+              <p class="portal-eyebrow">PLANO</p>
+              <h2 id="clinic-steps-title">Etapas do acompanhamento</h2>
+            </div>
+          </div>
+          <ol id="clinic-steps" class="portal-timeline"></ol>
+          <form id="step-form" class="portal-panel portal-form-grid" data-dentist-only hidden>
+            <h3>Adicionar etapa</h3>
+            <div class="portal-field">
+              <label for="step-title">Título</label>
+              <input id="step-title" name="title" maxlength="160" required>
+            </div>
+            <div class="portal-field">
+              <label for="step-summary">Descrição visível ao paciente</label>
+              <textarea id="step-summary" name="summary" rows="3" maxlength="1200" required></textarea>
+            </div>
+            <div class="portal-field">
+              <label for="step-status">Situação</label>
+              <select id="step-status" name="status" required>
+                <option value="pending">Próxima etapa</option>
+                <option value="in_progress">Em andamento</option>
+                <option value="completed">Concluída</option>
+              </select>
+            </div>
+            <div class="portal-field">
+              <label for="step-date">Data prevista (opcional)</label>
+              <input id="step-date" name="targetDate" type="date">
+            </div>
+            <p id="step-form-status" class="portal-status" aria-live="polite" role="status"></p>
+            <button class="portal-button" type="submit">Adicionar etapa</button>
+          </form>
+        </section>
+
+        <section class="portal-section" aria-labelledby="clinic-records-title">
+          <div class="portal-section-heading">
+            <div>
+              <p class="portal-eyebrow">HISTÓRICO</p>
+              <h2 id="clinic-records-title">Atendimentos</h2>
+            </div>
+          </div>
+          <ol id="clinic-records" class="portal-timeline"></ol>
+          <form id="record-form" class="portal-panel portal-form-grid">
+            <h3>Registrar atendimento</h3>
+            <div class="portal-field">
+              <label for="record-date">Data</label>
+              <input id="record-date" name="attendedOn" type="date" required>
+            </div>
+            <div class="portal-field">
+              <label for="record-title">Título</label>
+              <input id="record-title" name="title" maxlength="160" required>
+            </div>
+            <div class="portal-field">
+              <label for="record-summary">Resumo visível ao paciente</label>
+              <textarea id="record-summary" name="summary" rows="3" maxlength="1200" required></textarea>
+            </div>
+            <div class="portal-field">
+              <label for="record-notes">Observação profissional (somente equipe clínica)</label>
+              <textarea id="record-notes" name="professionalNotes" rows="3" maxlength="4000"></textarea>
+            </div>
+            <p id="record-form-status" class="portal-status" aria-live="polite" role="status"></p>
+            <button class="portal-button" type="submit">Salvar atendimento</button>
+          </form>
+        </section>
+
+        <section class="portal-section" aria-labelledby="clinic-questionnaires-title">
+          <div class="portal-section-heading">
+            <div>
+              <p class="portal-eyebrow">FORMULÁRIOS</p>
+              <h2 id="clinic-questionnaires-title">Questionários e respostas</h2>
+            </div>
+          </div>
+          <form id="release-form" class="portal-panel portal-form-grid">
+            <div class="portal-field">
+              <label for="questionnaire-choice">Questionário</label>
+              <select id="questionnaire-choice" name="key" required></select>
+            </div>
+            <div id="questionnaire-validation" class="portal-validation-notice" aria-live="polite"></div>
+            <p class="portal-muted">Ao disponibilizar, o paciente poderá responder uma vez. O médico confere a pré-soma, quando disponível, e registra o resultado e a classificação clínica; o sistema não define categorias.</p>
+            <p class="portal-demo-notice">
+              As respostas aparecem para revisão do médico quando ele entrar ou atualizar este painel. Não há alertas em tempo real.
+            </p>
+            <p id="release-status" class="portal-status" aria-live="polite" role="status"></p>
+            <button class="portal-button" type="submit">Disponibilizar ao paciente</button>
+          </form>
+          <div id="clinic-questionnaire-list" class="portal-clinic-questionnaires"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <dialog id="access-credential-dialog" class="portal-dialog" aria-labelledby="credential-title">
+    <div class="portal-dialog-header">
+      <div>
+        <p class="portal-eyebrow">ENTREGA SEGURA</p>
+        <h2 id="credential-title">Acesso temporário criado</h2>
+      </div>
+      <button id="close-credential-dialog" class="portal-dialog-close" type="button">Fechar</button>
+    </div>
+    <p id="credential-description" class="portal-intro"></p>
+    <div class="portal-field">
+      <label for="temporary-password">Senha temporária — exibida somente agora</label>
+      <input id="temporary-password" type="text" readonly autocomplete="off" spellcheck="false">
+    </div>
+    <p class="portal-notice">Entregue a senha diretamente ao paciente ou por canal previamente verificado. Peça que ele defina sua própria senha no primeiro acesso. Não registre a senha em prontuário ou mensagens clínicas.</p>
+    <div class="portal-dialog-actions">
+      <button id="copy-temporary-password" class="portal-button portal-button--secondary" type="button">Copiar senha</button>
+      <button id="acknowledge-credentials" class="portal-button" type="button">Entendi e fechei</button>
+    </div>
+  </dialog>
+</body>
+</html>
