@@ -53,7 +53,7 @@
         <p id="patient-demo-label" class="portal-muted"></p>
       </section>
 
-      <section class="portal-section" aria-labelledby="create-patient-title">
+      <section class="portal-section" aria-labelledby="create-patient-title" data-dentist-only hidden>
         <div class="portal-section-heading">
           <div>
             <p class="portal-eyebrow">CADASTRO CONTROLADO</p>
@@ -110,10 +110,10 @@
               <input id="patient-contact-email" name="contactEmail" type="email" maxlength="254">
             </div>
             <p id="profile-status" class="portal-status" aria-live="polite" role="status"></p>
-            <button class="portal-button" type="submit">Salvar cadastro</button>
-            <button id="reset-patient-access" class="portal-button portal-button--secondary" type="button">Redefinir acesso (somente médico)</button>
+            <button class="portal-button" type="submit" data-dentist-only hidden>Salvar cadastro</button>
+            <button id="reset-patient-access" class="portal-button portal-button--secondary" type="button" data-dentist-only hidden>Redefinir acesso (somente médico)</button>
           </form>
-          <div class="portal-panel portal-form-grid">
+          <div class="portal-panel portal-form-grid" data-dentist-only hidden>
             <h3>Encerramento do acesso ao portal</h3>
             <p class="portal-muted">Desativa imediatamente o login, invalida sessões e remove o e-mail de autenticação. O prontuário e o e-mail de contato do cadastro clínico não são apagados.</p>
             <button id="deactivate-patient-access" class="portal-button portal-button--secondary" type="button">Desativar acesso do paciente</button>
@@ -133,7 +133,7 @@
             </div>
           </div>
           <ol id="clinic-steps" class="portal-timeline"></ol>
-          <form id="step-form" class="portal-panel portal-form-grid">
+          <form id="step-form" class="portal-panel portal-form-grid" data-dentist-only hidden>
             <h3>Adicionar etapa</h3>
             <div class="portal-field">
               <label for="step-title">Título</label>

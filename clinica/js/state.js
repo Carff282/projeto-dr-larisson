@@ -5,6 +5,7 @@ import { showStatus } from './dom.js';
 export const state = {
   patientId: '',
   pendingAssignmentToOpen: '',
+  isDentist: false,
   loadPatient: async () => {},
   loadPatients: async () => {}
 };

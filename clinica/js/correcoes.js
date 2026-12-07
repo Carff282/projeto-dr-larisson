@@ -30,7 +30,7 @@ export function renderCorrectionRequests(requests = []) {
       makeElement('p', '', request.message),
       makeElement('small', 'portal-muted', `Enviada em ${formatDate(request.created_at)}`)
     );
-    if (request.status === 'pending') {
+    if (request.status === 'pending' && state.isDentist) {
       const reviewed = makeElement('button', 'portal-button portal-button--compact', 'Marcar como analisada');
       reviewed.type = 'button';
       reviewed.addEventListener('click', async () => {

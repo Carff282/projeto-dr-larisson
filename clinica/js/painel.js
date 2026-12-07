@@ -62,6 +62,13 @@ async function loadPatients(preferredPatientId = '') {
   if (!selectedPatient) await loadUpdates();
 }
 
+// A API já recusa (403) as ações exclusivas do dentista; aqui só não as mostramos ao funcionário.
+function applyRole(isDentist) {
+  state.isDentist = isDentist;
+  for (const node of document.querySelectorAll('[data-dentist-only]')) node.hidden = !isDentist;
+  for (const input of document.querySelectorAll('#patient-profile-form input')) input.readOnly = !isDentist;
+}
+
 async function start() {
   state.loadPatient = loadPatient;
   state.loadPatients = loadPatients;
@@ -98,7 +105,8 @@ async function start() {
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Sessão clínica inválida.');
     document.getElementById('clinic-greeting').textContent = `Olá, ${result.clinician.displayName}.`;
-    if (result.clinician.professionalRole === 'dentist') showUpdates();
+    applyRole(result.clinician.professionalRole === 'dentist');
+    if (state.isDentist) showUpdates();
     await loadPatients();
   } catch (error) {
     showStatus(statusNode, error.message || 'Não foi possível carregar o painel clínico.', 'error');
