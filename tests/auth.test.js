@@ -247,6 +247,26 @@ test('site script is served while server-side scripts are not public', async t =
   }
 });
 
+test('Poppins is self-hosted and the CSP allows no external font hosts', async t => {
+  const server = await startTestServer();
+  t.after(() => server.close());
+
+  const page = await fetch(`${server.url}/`);
+  const csp = page.headers.get('content-security-policy');
+  assert.match(csp, /font-src 'self' data:;/);
+  assert.match(csp, /style-src 'self';/);
+  assert.doesNotMatch(csp, /googleapis|gstatic/);
+  assert.doesNotMatch(await page.text(), /googleapis|gstatic/);
+
+  const css = await (await fetch(`${server.url}/CSS/style.css`)).text();
+  for (const weight of [300, 400, 600, 700]) {
+    assert.match(css, new RegExp(`font-weight: ${weight};[^}]*url\\("\\.\\./assets/fonts/poppins-${weight}\\.woff2"\\)`));
+    const font = await fetch(`${server.url}/assets/fonts/poppins-${weight}.woff2`);
+    assert.equal(font.status, 200);
+    assert.equal(Buffer.from(await font.arrayBuffer()).subarray(0, 4).toString(), 'wOF2');
+  }
+});
+
 test('obsolete root files stay removed', () => {
   const root = path.resolve(__dirname, '..');
   for (const file of ['main.js', 'style.css', 'anotaçao para css']) {

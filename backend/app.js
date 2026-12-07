@@ -23,13 +23,13 @@ function createApp({ config, pool, dummyPasswordHash }) {
         defaultSrc: ["'self'"],
         baseUri: ["'self'"],
         connectSrc: ["'self'"],
-        fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+        fontSrc: ["'self'", 'data:'],
         formAction: ["'self'"],
         frameAncestors: ["'none'"],
         imgSrc: ["'self'", 'data:'],
         objectSrc: ["'none'"],
         scriptSrc: ["'self'"],
-        styleSrc: ["'self'", 'https://fonts.googleapis.com'],
+        styleSrc: ["'self'"],
         upgradeInsecureRequests: config.secureCookies ? [] : null
       }
     },
