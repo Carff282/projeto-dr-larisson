@@ -7,6 +7,7 @@ const { createCsrfMiddleware } = require('../auth/csrf');
 const { createAuthService } = require('../auth/service');
 const { validateAnswers } = require('../questionnaires');
 const { withAuditedMutation, writeAudit } = require('../audit');
+const { UUID_PATTERN } = require('../validation');
 
 function createPatientPortalRouter({ config, pool, dummyPasswordHash }) {
   const router = express.Router();
@@ -139,6 +140,7 @@ function createPatientPortalRouter({ config, pool, dummyPasswordHash }) {
     try {
       const session = await getPatient(req, res);
       if (!session) return;
+      if (!UUID_PATTERN.test(req.params.assignmentId)) return res.status(404).json({ error: 'Questionário não encontrado.' });
 
       const result = await pool.query(
         `SELECT id, title, instructions, questions, status, answers, released_at, completed_at
@@ -168,6 +170,7 @@ function createPatientPortalRouter({ config, pool, dummyPasswordHash }) {
     try {
       const session = await getPatient(req, res);
       if (!session) return;
+      if (!UUID_PATTERN.test(req.params.assignmentId)) return res.status(404).json({ error: 'Questionário não encontrado.' });
 
       const result = await pool.query(
         `SELECT questions, status

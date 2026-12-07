@@ -658,3 +658,38 @@ test('unscored questionnaire requires a manual clinician result without a numeri
   assert.equal(completedAssignment.clinicalReview.confirmedRawScore, null);
   assert.equal(completedAssignment.clinicalReview.clinicalClassification, 'Classificação manual fictícia.');
 });
+
+test('patient questionnaire routes answer 404 for malformed assignment ids', async t => {
+  const server = await startPortalServer();
+  t.after(() => server.close());
+  const query = server.pool.query.bind(server.pool);
+  // Imita o Postgres: um valor que não é UUID numa coluna uuid gera 22P02.
+  server.pool.query = async (sql, values = []) => {
+    if (sql.includes('patient_questionnaire_assignments') && values.includes('nao-e-um-uuid')) {
+      throw Object.assign(new Error('invalid input syntax for type uuid'), { code: '22P02' });
+    }
+    return query(sql, values);
+  };
+
+  const patientCookie = `paciente_session=${PATIENT_TOKEN}`;
+  const read = await fetch(`${server.url}/api/patient/questionnaires/nao-e-um-uuid`, {
+    headers: { Cookie: patientCookie }
+  });
+  assert.equal(read.status, 404);
+
+  const patientCsrf = await issueCsrf(server, 'auth');
+  const submit = await fetch(`${server.url}/api/patient/questionnaires/nao-e-um-uuid/responses`, {
+    method: 'POST',
+    headers: {
+      Origin: ORIGIN,
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': patientCsrf.csrfToken,
+      Cookie: `${patientCookie}; ${patientCsrf.cookie}`
+    },
+    body: JSON.stringify({ answers: {} })
+  });
+  assert.equal(submit.status, 404);
+
+  const anonymous = await fetch(`${server.url}/api/patient/questionnaires/nao-e-um-uuid`);
+  assert.equal(anonymous.status, 401);
+});
