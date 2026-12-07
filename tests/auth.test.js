@@ -3,6 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createServer } = require('node:http');
+const { existsSync } = require('node:fs');
+const path = require('node:path');
 const { hashPassword } = require('../backend/auth/password');
 const { createApp } = require('../backend/app');
 
@@ -242,5 +244,12 @@ test('site script is served while server-side scripts are not public', async t =
 
   for (const file of ['backup.js', 'migrate.js', 'seed-clinic.js', 'seed-demo.js', 'main.js']) {
     assert.equal((await fetch(`${server.url}/scripts/${file}`)).status, 404, `/scripts/${file}`);
+  }
+});
+
+test('obsolete root files stay removed', () => {
+  const root = path.resolve(__dirname, '..');
+  for (const file of ['main.js', 'style.css', 'anotaçao para css']) {
+    assert.equal(existsSync(path.join(root, file)), false, file);
   }
 });
