@@ -5,15 +5,18 @@
   --color-primary: #00d9ff;
   --color-secondary: #2ecc71;
   --color-text-light: #e0e0e0;
-  --color-text-muted: #a0a0b2;
+  --color-text-muted: #aeb8c9;
   --color-border: rgba(157, 177, 216, 0.14);
   --color-card-bg: rgba(14, 18, 34, 0.82);
   --color-card-border: rgba(117, 139, 180, 0.2);
+  --color-surface-raised: rgba(15, 21, 39, 0.88);
   --font-family-base: "Poppins", "Segoe UI", sans-serif;
   --content-width: 1180px;
   --header-height: 82px;
   --border-radius: 18px;
   --transition-speed: 0.3s;
+  --section-space: clamp(76px, 9vw, 116px);
+  --shadow-card: 0 22px 65px rgba(0, 0, 0, 0.2);
 }
 
 *,
@@ -28,7 +31,7 @@ html {
 }
 
 body {
-  min-width: 320px;
+  min-width: 0;
   margin: 0;
   overflow-x: hidden;
   background:
@@ -102,12 +105,29 @@ textarea:focus-visible {
   border: 0;
 }
 
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 12px;
+  left: 12px;
+  padding: 12px 18px;
+  border-radius: 8px;
+  background: #fff;
+  color: #07101b;
+  font-weight: 700;
+  transform: translateY(-160%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
 .site-header {
   position: sticky;
   z-index: 20;
   top: 0;
   border-bottom: 1px solid var(--color-border);
-  background: rgba(5, 8, 20, 0.88);
+  background: rgba(5, 8, 20, 0.94);
   backdrop-filter: blur(18px);
 }
 
@@ -154,6 +174,10 @@ textarea:focus-visible {
 
 .nav-list a:not(.btn):hover {
   color: var(--color-primary);
+}
+
+.nav-list a:not(.btn):focus-visible {
+  border-radius: 4px;
 }
 
 .nav-toggle {
@@ -203,6 +227,10 @@ textarea:focus-visible {
 .btn-outline:hover {
   border-color: var(--color-primary);
   background: rgba(0, 217, 255, 0.1);
+}
+
+.btn:active {
+  transform: translateY(0);
 }
 
 .hero {
@@ -369,13 +397,14 @@ textarea:focus-visible {
 }
 
 .section {
-  padding: clamp(76px, 9vw, 116px) 0;
+  padding: var(--section-space) 0;
 }
 
 .section-alt {
   border-block: 1px solid rgba(157, 177, 216, 0.07);
   background:
-    radial-gradient(ellipse at 80% 20%, rgba(46, 204, 113, 0.04), transparent 32rem),
+    radial-gradient(ellipse at 80% 20%, rgba(46, 204, 113, 0.055), transparent 32rem),
+    radial-gradient(ellipse at 12% 84%, rgba(0, 217, 255, 0.035), transparent 28rem),
     var(--color-dark-bg-alt);
 }
 
@@ -688,6 +717,10 @@ textarea:focus-visible {
   text-align: center;
 }
 
+.section#prova-social {
+  overflow-x: clip;
+}
+
 .section#prova-social .section-header h2 {
   font-size: clamp(2rem, 3vw, 2.5rem);
 }
@@ -721,12 +754,29 @@ textarea:focus-visible {
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1.2;
+  text-wrap: balance;
+}
+
+.section-header h2::after {
+  display: block;
+  width: 52px;
+  height: 3px;
+  margin: 14px auto 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
+  content: "";
 }
 
 .section-header p {
+  max-width: 68ch;
   margin: 0;
   color: var(--color-text-muted);
   font-size: 1.04rem;
+  text-wrap: pretty;
+}
+
+.two-columns .section-header h2::after {
+  margin-left: 0;
 }
 
 .cards-grid {
@@ -744,9 +794,9 @@ textarea:focus-visible {
   border: 1px solid var(--color-card-border);
   border-radius: var(--border-radius);
   background:
-    linear-gradient(145deg, rgba(19, 27, 48, 0.88), rgba(10, 14, 28, 0.94)),
+    linear-gradient(145deg, rgba(19, 27, 48, 0.92), rgba(10, 14, 28, 0.96)),
     var(--color-card-bg);
-  box-shadow: 0 22px 65px rgba(0, 0, 0, 0.17);
+  box-shadow: var(--shadow-card);
 }
 
 .card-mito,
@@ -811,6 +861,7 @@ textarea:focus-visible {
   margin: 0;
   color: #f0f3f9 !important;
   font-weight: 600;
+  text-wrap: pretty;
 }
 
 .two-columns {
@@ -985,6 +1036,7 @@ textarea:focus-visible {
   grid-template-columns: 40px minmax(0, 1fr) 40px;
   align-items: center;
   margin-inline: auto;
+  overflow: clip;
 }
 
 .carousel-viewport {
@@ -1085,7 +1137,15 @@ textarea:focus-visible {
 }
 
 .pricing-card {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
+}
+
+.pricing-card p:last-child {
+  margin-top: auto;
 }
 
 .price {
@@ -1111,143 +1171,36 @@ textarea:focus-visible {
   padding: clamp(26px, 5vw, 46px);
 }
 
-.login-form,
-.contact-form {
+.contact-cta {
   display: grid;
   gap: 19px;
-}
-
-.form-group {
-  display: grid;
-  gap: 8px;
-}
-
-.form-group label {
-  color: #e5ebf3;
-  font-size: 0.93rem;
-  font-weight: 600;
-}
-
-.form-group input,
-.form-group select,
-.form-group textarea {
-  width: 100%;
-  min-height: 48px;
-  padding: 12px 14px;
-  border: 1px solid rgba(157, 177, 216, 0.22);
-  border-radius: 11px;
-  background: rgba(4, 8, 19, 0.72);
-  color: #f2f6fc;
-  transition:
-    border-color var(--transition-speed) ease,
-    box-shadow var(--transition-speed) ease;
-}
-
-.form-group input::placeholder,
-.form-group textarea::placeholder {
-  color: #7f899b;
-}
-
-.form-group input:focus,
-.form-group select:focus,
-.form-group textarea:focus {
-  border-color: rgba(0, 217, 255, 0.75);
-  box-shadow: 0 0 0 4px rgba(0, 217, 255, 0.09);
-  outline: none;
-}
-
-.form-group textarea {
-  min-height: 120px;
-  resize: vertical;
-}
-
-.form-group select option {
-  background: #0a0e1c;
-}
-
-.form-help-text {
-  color: var(--color-text-muted);
-  font-size: 0.82rem;
-}
-
-.form-options,
-.remember-me {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.remember-me {
-  justify-content: flex-start;
-  color: #bbc5d4;
-  font-size: 0.84rem;
-}
-
-.remember-me input {
-  width: 17px;
-  height: 17px;
-  accent-color: var(--color-primary);
-}
-
-.forgot-password,
-.btn-register {
-  color: var(--color-primary);
-  font-size: 0.84rem;
-  font-weight: 600;
-}
-
-.forgot-password:hover,
-.btn-register:hover {
-  text-decoration: underline;
-}
-
-.login-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 4px;
-}
-
-.login-actions .btn {
-  width: 100%;
-  padding-inline: 15px;
-}
-
-.login-feedback {
-  min-height: 1.5em;
-  color: var(--color-text-muted);
-  font-size: 0.9rem;
-}
-
-.login-feedback.error {
-  color: #ff9b9b;
-}
-
-.login-feedback.success {
-  color: #73e2a2;
-}
-
-.register-link {
-  margin: 2px 0 0;
-  color: var(--color-text-muted);
-  font-size: 0.88rem;
-  text-align: center;
-}
-
-.register-link .btn-register {
-  margin-left: 4px;
-}
-
-.contact-form {
   padding: clamp(22px, 4vw, 34px);
   border: 1px solid var(--color-card-border);
   border-radius: var(--border-radius);
-  background: rgba(14, 18, 34, 0.72);
+  background:
+    radial-gradient(ellipse at 95% 0, rgba(0, 217, 255, 0.08), transparent 22rem),
+    var(--color-surface-raised);
+  box-shadow: var(--shadow-card);
 }
 
-.contact-form > .btn {
+.contact-cta p,
+.patient-access-unavailable p {
+  margin: 0;
+  color: #c3ccda;
+}
+
+.contact-cta > .btn {
   justify-self: start;
+}
+
+.patient-access-unavailable {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+}
+
+.patient-access-unavailable p {
+  max-width: 60ch;
 }
 
 .contact-info {
@@ -1337,6 +1290,10 @@ textarea:focus-visible {
   pointer-events: none;
 }
 
+.whatsapp-float:focus-visible {
+  outline-color: #fff;
+}
+
 .fade-in-up {
   animation: fade-in-up 650ms both;
 }
@@ -1402,6 +1359,10 @@ textarea:focus-visible {
     min-height: 72px;
     justify-content: space-between;
     gap: 12px;
+  }
+
+  :root {
+    --section-space: 68px;
   }
 
   .logo {
@@ -1526,6 +1487,10 @@ textarea:focus-visible {
     padding: 58px 0 72px;
   }
 
+  .hero-kicker {
+    font-size: 0.72rem;
+  }
+
   .hero-inner {
     grid-template-columns: 1fr;
     gap: 44px;
@@ -1549,7 +1514,7 @@ textarea:focus-visible {
   }
 
   .section {
-    padding: 72px 0;
+    padding: var(--section-space) 0;
   }
 
   .cards-grid,
@@ -1648,7 +1613,15 @@ textarea:focus-visible {
     padding: 23px;
   }
 
-  .contact-form > .btn {
+  .patient-access-unavailable {
+    justify-items: stretch;
+  }
+
+  .patient-access-unavailable .btn {
+    width: 100%;
+  }
+
+  .contact-cta > .btn {
     width: 100%;
   }
 
@@ -1679,22 +1652,8 @@ textarea:focus-visible {
     height: 40px;
   }
 
-  .hero-ctas,
-  .login-actions {
-    grid-template-columns: 1fr;
-  }
-
   .hero-ctas .btn {
     width: 100%;
-  }
-
-  .login-actions {
-    display: grid;
-  }
-
-  .form-options {
-    align-items: flex-start;
-    flex-direction: column;
   }
 
   .testimonial-carousel {

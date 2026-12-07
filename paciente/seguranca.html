@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050814">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Definir senha | Área do Paciente</title>
+  <link rel="stylesheet" href="/CSS/style.css">
+  <link rel="stylesheet" href="/paciente/portal.css">
+  <script src="/paciente/seguranca.js" defer></script>
+</head>
+<body class="portal-page">
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <header class="portal-header">
+    <a class="portal-brand" href="/" aria-label="Voltar ao site Dr. Larisson De Lara">
+      <img src="/assets/img-logo.jpg" width="600" height="338" alt="">
+      <span>Área do Paciente</span>
+    </a>
+  </header>
+  <main class="portal-main" id="conteudo" tabindex="-1">
+    <section class="portal-card" aria-labelledby="password-title">
+      <p class="portal-eyebrow">PRIMEIRO ACESSO</p>
+      <h1 id="password-title">Defina sua senha</h1>
+      <p class="portal-intro">Antes de abrir seu acompanhamento, escolha uma senha pessoal com pelo menos 12 caracteres. Não a compartilhe com a clínica.</p>
+      <form id="password-form" class="portal-form">
+        <div class="portal-field">
+          <label for="new-password">Nova senha</label>
+          <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required>
+        </div>
+        <div class="portal-field">
+          <label for="confirm-password">Confirme a nova senha</label>
+          <input id="confirm-password" name="confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required>
+        </div>
+        <button class="btn btn-primary portal-submit" type="submit">Salvar minha senha</button>
+        <p id="password-status" class="portal-status" aria-live="polite" role="status"></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

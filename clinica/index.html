@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050814">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Acesso da equipe | Dr. Larisson</title>
+  <link rel="stylesheet" href="/CSS/style.css">
+  <link rel="stylesheet" href="/paciente/portal.css">
+  <script src="/clinica/login.js" defer></script>
+</head>
+<body class="portal-page">
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <header class="portal-header">
+    <a class="portal-brand" href="/" aria-label="Voltar ao site Dr. Larisson De Lara">
+      <img src="/assets/img-logo.jpg" width="600" height="338" alt="">
+      <span>Acesso da equipe clínica</span>
+    </a>
+    <a class="portal-back" href="/">Voltar ao site</a>
+  </header>
+  <main class="portal-main" id="conteudo" tabindex="-1">
+    <section class="portal-card" aria-labelledby="clinic-login-title">
+      <p class="portal-eyebrow">ACESSO RESTRITO</p>
+      <h1 id="clinic-login-title">Área da clínica</h1>
+      <p class="portal-intro">Entre com a conta clínica local autorizada.</p>
+      <form id="clinic-login-form" class="portal-form">
+        <div class="portal-field">
+          <label for="email">E-mail</label>
+          <input id="email" name="email" type="email" autocomplete="username" maxlength="254" required>
+        </div>
+        <div class="portal-field">
+          <label for="password">Senha</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="1024" required>
+        </div>
+        <button class="btn btn-primary portal-submit" type="submit">Entrar na área clínica</button>
+        <p id="clinic-login-status" class="portal-status" aria-live="polite" role="status"></p>
+      </form>
+      <p class="portal-privacy">Esta demonstração é local e não deve ser usada para registrar dados reais de pacientes.</p>
+    </section>
+  </main>
+</body>
+</html>
