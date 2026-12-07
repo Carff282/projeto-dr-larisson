@@ -75,6 +75,16 @@ O paciente só recebe acesso a um questionário depois que a equipe libera uma a
    npm start
    ```
 
+   A suíte `tests/integration.test.js` roda contra um Postgres de verdade só quando `TEST_DATABASE_URL` está definida; sem ela, é pulada. O nome do banco precisa conter `test`, porque cada caso apaga e recria o schema `public`. Nunca aponte para o banco da aplicação:
+
+   ```powershell
+   $env:TEST_DATABASE_URL = "postgres://USUARIO:SENHA@127.0.0.1:5432/dr_larisson_test"
+   npm test
+   Remove-Item Env:TEST_DATABASE_URL
+   ```
+
+   No GitHub, `.github/workflows/test.yml` roda `npm ci` e `npm test` em Node 18 e 22 com um serviço Postgres.
+
 Use os dados fictícios acima nas duas telas locais. Para parar o servidor, pressione `Ctrl+C` no terminal em que `npm start` está rodando.
 
 ## Fluxo demonstrável
