@@ -1,3 +1,5 @@
+import { localDay } from './dom.js';
+
 function formatMonth(date) {
   return new Intl.DateTimeFormat('pt-BR', { month: 'short' }).format(date);
 }
@@ -38,7 +40,7 @@ function countByMonth(items, dateField) {
   const months = lastSixMonths();
   const byKey = new Map(months.map(month => [month.key, month]));
   for (const item of items) {
-    const key = String(item[dateField] || '').slice(0, 7);
+    const key = localDay(item[dateField]).slice(0, 7);
     const month = byKey.get(key);
     if (month) month.value += 1;
   }

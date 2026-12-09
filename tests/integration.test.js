@@ -10,6 +10,7 @@ const { Pool } = require('pg');
 const { createApp } = require('../backend/app');
 const { hashPassword } = require('../backend/auth/password');
 const { listMigrations, runMigrations } = require('../backend/migrations');
+require('../backend/db'); // mesmo leitor de DATE que o servidor usa
 
 const DATABASE_URL = process.env.TEST_DATABASE_URL;
 const databaseName = DATABASE_URL ? decodeURIComponent(new URL(DATABASE_URL).pathname.slice(1)) : '';
@@ -263,6 +264,7 @@ test.describe('PostgreSQL', { skip }, () => {
     const updates = await expectStatus(dentist.get('/api/clinic/updates'), 200, 'respostas aguardando revisão');
     assert.equal(updates.updates.length, 2);
     const detail = await expectStatus(dentist.get(patientPath), 200, 'detalhe do paciente');
+    assert.equal(detail.patient.birth_date, '1990-02-01', 'DATE chega como texto, sem mudar de dia');
     const lippDetail = detail.questionnaires.find(item => item.id === lipp.id);
     await expectStatus(dentist.send('POST', `${patientPath}/questionnaires/${lipp.id}/review`, {
       clinicalResult: 'Resultado fictício.', clinicalClassification: 'Classificação fictícia.', confirmedRawScore: lippDetail.rawScore

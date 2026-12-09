@@ -1,6 +1,10 @@
 'use strict';
 
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
+
+// Colunas DATE (nascimento, atendimento, etapas) saem como 'AAAA-MM-DD'; virar Date à meia-noite
+// do fuso do servidor fazia o dia mudar ao serializar em UTC.
+types.setTypeParser(types.builtins.DATE, value => value);
 
 function createPool(config) {
   const pool = new Pool({

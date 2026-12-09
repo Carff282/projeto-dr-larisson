@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { existsSync, readFileSync, readdirSync } = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 
 const ROOT = path.resolve(__dirname, '..');
 const PANELS = [
@@ -47,4 +48,20 @@ test('step status select is visible, not wrapped in a screen-reader-only label',
   const source = readFileSync(path.join(ROOT, 'clinica/js/etapas.js'), 'utf8');
   assert.doesNotMatch(source, /portal-sr-only/);
   assert.match(source, /controls\.append\(statusSelect, save\)/);
+});
+
+test('panel dates use the viewer time zone: late-evening events keep their day, plain dates never shift', () => {
+  for (const dir of ['clinica/js', 'paciente/js']) {
+    const url = pathToFileURL(path.join(ROOT, dir, 'dom.js')).href;
+    const output = execFileSync(process.execPath, ['--input-type=module', '-e', `
+      const { formatDate, localDay } = await import(${JSON.stringify(url)});
+      console.log(JSON.stringify([
+        formatDate('2026-12-10T01:30:00.000Z'),
+        formatDate('1988-03-15'),
+        localDay('2026-05-31T23:59:00-03:00'),
+        formatDate(null)
+      ]));
+    `], { env: { ...process.env, TZ: 'America/Sao_Paulo' }, encoding: 'utf8' });
+    assert.deepEqual(JSON.parse(output), ['09/12/2026', '15/03/1988', '2026-05-31', 'Não informado'], dir);
+  }
 });

@@ -11,7 +11,17 @@ export function showStatus(node, message, state = '') {
   else delete node.dataset.state;
 }
 
+// 'AAAA-MM-DD' do fuso de quem vê: datas puras ficam como estão; horários (ISO em UTC) são convertidos.
+export function localDay(value) {
+  const text = String(value || '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+  const date = new Date(text);
+  if (Number.isNaN(date.valueOf())) return '';
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 export function formatDate(value) {
-  if (!value) return 'Não informado';
-  return new Intl.DateTimeFormat('pt-BR').format(new Date(`${String(value).slice(0, 10)}T00:00:00`));
+  const day = localDay(value);
+  if (!day) return 'Não informado';
+  return new Intl.DateTimeFormat('pt-BR').format(new Date(`${day}T00:00:00`));
 }
