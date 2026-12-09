@@ -498,14 +498,14 @@
 .portal-chart-value {
   fill: #f3f7fd;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 22px; /* unidades do viewBox de 560: o gráfico encolhe, o texto junto */
   font-weight: 700;
 }
 
 .portal-chart-label {
   fill: #aebbd0;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 20px;
 }
 
 .portal-timeline {
@@ -937,6 +937,14 @@
 }
 
 @media (max-width: 560px) {
+  .portal-chart-value {
+    font-size: 26px;
+  }
+
+  .portal-chart-label {
+    font-size: 24px;
+  }
+
   .portal-accordion > summary {
     align-items: flex-start;
   }

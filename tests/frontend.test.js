@@ -121,3 +121,12 @@ test('patient questionnaire list says when nothing is waiting to be answered', (
   const source = readFileSync(path.join(ROOT, 'paciente/js/questionarios.js'), 'utf8');
   assert.match(source, /if \(!available\.length\) list\.append\(makeElement\('p', 'portal-empty', 'Nenhum questionário pendente no momento\.'\)\);/);
 });
+
+test('chart text is sized for the 560-unit viewBox, and the donut caption sits below the ring', () => {
+  const css = PORTAL_CSS();
+  const size = name => Number(css.match(new RegExp(String.raw`\.portal-chart-${name} \{[^}]*font-size: (\d+)px`))[1]);
+  assert.ok(size('label') >= 20 && size('value') >= 22, 'scaled down to a ~300px card, smaller text becomes unreadable');
+  assert.match(css, /@media \(max-width: 560px\) \{\s*\.portal-chart-value \{\s*font-size: 26px;\s*\}\s*\.portal-chart-label \{\s*font-size: 24px;/);
+  // Anel: centro 110, raio 72, traço 22 → termina em y=193.
+  assert.match(readFileSync(path.join(ROOT, 'paciente/js/graficos.js'), 'utf8'), /\{ x: 280, y: 216, class: 'portal-chart-label'/);
+});

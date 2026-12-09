@@ -67,8 +67,8 @@ export function renderProgressChart(steps) {
   );
   svg.append(group);
   svg.append(
-    svgNode('text', { x: 280, y: 108, class: 'portal-chart-value', 'text-anchor': 'middle' }, total ? `${Math.round(ratio * 100)}%` : '—'),
-    svgNode('text', { x: 280, y: 134, class: 'portal-chart-label', 'text-anchor': 'middle' }, `${completed} de ${total} etapas`)
+    svgNode('text', { x: 280, y: 118, class: 'portal-chart-value', 'text-anchor': 'middle' }, total ? `${Math.round(ratio * 100)}%` : '—'),
+    svgNode('text', { x: 280, y: 216, class: 'portal-chart-label', 'text-anchor': 'middle' }, `${completed} de ${total} etapas`)
   );
 }
 
