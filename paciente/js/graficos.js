@@ -1,3 +1,5 @@
+import { localDay } from './dom.js';
+
 function formatMonth(date) {
   return new Intl.DateTimeFormat('pt-BR', { month: 'short' }).format(date);
 }
@@ -38,7 +40,7 @@ function countByMonth(items, dateField) {
   const months = lastSixMonths();
   const byKey = new Map(months.map(month => [month.key, month]));
   for (const item of items) {
-    const key = String(item[dateField] || '').slice(0, 7);
+    const key = localDay(item[dateField]).slice(0, 7);
     const month = byKey.get(key);
     if (month) month.value += 1;
   }
@@ -65,8 +67,8 @@ export function renderProgressChart(steps) {
   );
   svg.append(group);
   svg.append(
-    svgNode('text', { x: 280, y: 108, class: 'portal-chart-value', 'text-anchor': 'middle' }, total ? `${Math.round(ratio * 100)}%` : '—'),
-    svgNode('text', { x: 280, y: 134, class: 'portal-chart-label', 'text-anchor': 'middle' }, `${completed} de ${total} etapas`)
+    svgNode('text', { x: 280, y: 118, class: 'portal-chart-value', 'text-anchor': 'middle' }, total ? `${Math.round(ratio * 100)}%` : '—'),
+    svgNode('text', { x: 280, y: 216, class: 'portal-chart-label', 'text-anchor': 'middle' }, `${completed} de ${total} etapas`)
   );
 }
 

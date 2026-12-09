@@ -50,10 +50,16 @@ export function setupCorrectionForm(reloadDashboard) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Não foi possível enviar a solicitação.');
       form.reset();
-      await reloadDashboard();
-      showStatus(correctionStatus, 'Solicitação enviada para o seu dentista.', 'success');
     } catch (error) {
       showStatus(correctionStatus, error.message || 'Não foi possível enviar a solicitação.', 'error');
+      return;
+    }
+    // O pedido já foi salvo: uma falha ao recarregar não pode parecer falha no envio.
+    try {
+      await reloadDashboard();
+      showStatus(correctionStatus, 'Solicitação enviada para o seu dentista.', 'success');
+    } catch {
+      showStatus(correctionStatus, 'Enviado, mas não foi possível atualizar a tela agora. Recarregue a página.', 'error');
     }
   });
 }

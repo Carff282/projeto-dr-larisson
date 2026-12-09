@@ -498,14 +498,14 @@
 .portal-chart-value {
   fill: #f3f7fd;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 22px; /* unidades do viewBox de 560: o gráfico encolhe, o texto junto */
   font-weight: 700;
 }
 
 .portal-chart-label {
   fill: #aebbd0;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 20px;
 }
 
 .portal-timeline {
@@ -526,6 +526,10 @@
 
 .portal-timeline-item {
   padding: 18px 20px;
+}
+
+.portal-timeline-item > small {
+  display: block;
 }
 
 .portal-timeline-item p {
@@ -804,7 +808,8 @@
   resize: vertical;
 }
 
-.portal-form-grid h3 {
+.portal-form-grid h3,
+.portal-form-grid h4 {
   grid-column: 1 / -1;
   margin: 0;
   color: #f1f5fb;
@@ -813,7 +818,19 @@
 .portal-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 16px;
+}
+
+.portal-form-grid > .portal-field:has(input[type="checkbox"]) {
+  grid-column: 1 / -1;
+}
+
+.portal-form-grid input[type="checkbox"] {
+  width: auto;
+  min-height: 0;
+  margin: 0 8px 0 0;
+  vertical-align: middle;
 }
 
 .portal-form-grid > .portal-field:has(textarea),
@@ -920,6 +937,14 @@
 }
 
 @media (max-width: 560px) {
+  .portal-chart-value {
+    font-size: 26px;
+  }
+
+  .portal-chart-label {
+    font-size: 24px;
+  }
+
   .portal-accordion > summary {
     align-items: flex-start;
   }

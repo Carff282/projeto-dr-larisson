@@ -57,7 +57,8 @@ async function loadPatients(preferredPatientId = '') {
     workspace.hidden = true;
   }
   if (!result.patients.length) {
-    showStatus(statusNode, 'Nenhum paciente foi cadastrado. Esta demonstração não possui cadastro clínico de pacientes.', 'error');
+    document.getElementById('create-patient').open = true;
+    showStatus(statusNode, 'Nenhum paciente cadastrado ainda. Use "Novo paciente" para criar o primeiro acesso.');
   }
   if (!selectedPatient) await loadUpdates();
 }

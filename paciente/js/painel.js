@@ -32,13 +32,16 @@ function renderDashboard(data) {
   renderCorrectionRequests(data.correctionRequests);
 }
 
-async function reloadDashboard() {
-  renderDashboard(await (await request('/api/patient/dashboard')).json());
+async function loadDashboard() {
+  const response = await request('/api/patient/dashboard');
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || 'Não foi possível carregar seu acompanhamento.');
+  renderDashboard(result);
 }
 
 async function start() {
-  setupCorrectionForm(reloadDashboard);
-  setupQuestionnaireDialog(reloadDashboard);
+  setupCorrectionForm(loadDashboard);
+  setupQuestionnaireDialog(loadDashboard);
 
   logoutButton.addEventListener('click', async () => {
     logoutButton.disabled = true;
@@ -54,10 +57,7 @@ async function start() {
   });
 
   try {
-    const response = await request('/api/patient/dashboard');
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Não foi possível carregar o painel.');
-    renderDashboard(result);
+    await loadDashboard();
   } catch (error) {
     showStatus(statusNode, error.message || 'Não foi possível carregar seu acompanhamento.', 'error');
   }

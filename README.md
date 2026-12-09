@@ -87,13 +87,30 @@ O paciente só recebe acesso a um questionário depois que o dentista libera uma
 
 Use os dados fictícios acima nas duas telas locais. Para parar o servidor, pressione `Ctrl+C` no terminal em que `npm start` está rodando.
 
+## Conta real do dentista
+
+Diferente do `db:seed:clinic` (só local, só e-mails `.invalid`), este comando funciona também em produção. Ele roda no servidor, com o mesmo `.env` da aplicação:
+
+```powershell
+npm run conta:dentista -- criar --email dentista@exemplo.com.br --nome "Dr. Nome Sobrenome"
+```
+
+```powershell
+npm run conta:dentista -- redefinir-senha --email dentista@exemplo.com.br
+```
+
+- A senha é gerada pelo comando e aparece uma única vez no terminal: guarde-a num gerenciador de senhas e limpe o terminal.
+- Só existe uma conta real de dentista ativa; `criar` recusa uma segunda.
+- `redefinir-senha` troca a senha e encerra todas as sessões abertas da conta.
+- As duas ações ficam registradas na auditoria (`clinic.dentist_account_created` e `clinic.dentist_password_reset`).
+
 ## Fluxo demonstrável
 
 1. Entre na área clínica e selecione o paciente fictício.
 2. Atualize cadastro, adicione etapas, registre atendimentos e analise solicitações cadastrais. O resumo é visível ao paciente; a observação profissional permanece restrita à clínica.
 3. Libere um dos questionários.
 4. Entre como paciente e responda uma vez.
-5. Reabra a área clínica para consultar as respostas, conferir a pré-soma e registrar resultado e classificação médicos; na área do paciente, o formulário respondido fica disponível para consulta.
+5. Reabra a área clínica para consultar as respostas, conferir a pré-soma e registrar resultado e classificação clínicos; na área do paciente, o formulário respondido fica disponível para consulta.
 
 ## Suporte e solicitações do paciente
 
@@ -136,8 +153,8 @@ O teste cria um banco PostgreSQL temporário com nome aleatório na conexão de 
 
 ## Pendências antes de pacientes reais
 
-- Verificação de identidade, credenciais e registro do profissional, além da administração da conta do dentista. O campo de papel nesta demonstração não verifica registro profissional.
-- Registro versionado das regras de cálculo informadas pelo médico e definição dos limites das faixas interpretativas que hoje se sobrepõem. A decisão clínica por paciente é registrada manualmente, mas isso não substitui aprovação formal de cada instrumento.
+- Verificação de identidade, credenciais e registro do profissional. O campo de papel nesta demonstração não verifica registro profissional.
+- Registro versionado das regras de cálculo informadas pelo dentista e definição dos limites das faixas interpretativas que hoje se sobrepõem. A decisão clínica por paciente é registrada manualmente, mas isso não substitui aprovação formal de cada instrumento.
 - Assinatura/aprovação da política de retenção e descarte por categoria, incluindo validação jurídica dos prazos propostos, pedidos de titulares e rotina de backups.
 - Revisão de segurança e privacidade para o ambiente definitivo, HTTPS, rate limit compartilhado, monitoramento, gestão de segredos e plano de resposta a incidentes.
 - Agendamento, armazenamento externo, custódia da chave e teste de restauração no ambiente definitivo; o teste local da ferramenta já está disponível.

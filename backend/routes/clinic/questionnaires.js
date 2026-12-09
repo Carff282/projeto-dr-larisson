@@ -89,7 +89,7 @@ function registerQuestionnaireRoutes(router, {
       const clinicalResult = cleanText(req.body?.clinicalResult, 1000);
       const clinicalClassification = cleanText(req.body?.clinicalClassification, 240);
       if (!clinicalResult || !clinicalClassification) {
-        return res.status(400).json({ error: 'Informe o resultado confirmado e a classificação clínica do médico.' });
+        return res.status(400).json({ error: 'Informe o resultado confirmado e a classificação clínica.' });
       }
 
       const assignmentResult = await pool.query(
@@ -117,7 +117,7 @@ function registerQuestionnaireRoutes(router, {
         return res.status(400).json({
           error: rawScore === null
             ? 'Este questionário não possui pré-soma automática; envie a confirmação sem uma soma numérica.'
-            : 'Confirme exatamente a pré-soma calculada antes de registrar a decisão médica.'
+            : 'Confirme exatamente a pré-soma calculada antes de registrar a decisão clínica.'
         });
       }
 

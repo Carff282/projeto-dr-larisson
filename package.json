@@ -10,6 +10,7 @@
     "start": "node server.js",
     "db:migrate": "node scripts/migrate.js",
     "db:seed:clinic": "node scripts/seed-clinic.js",
+    "conta:dentista": "node scripts/conta-dentista.js",
     "db:seed:demo": "node scripts/seed-demo.js",
     "db:backup": "node scripts/backup.js backup",
     "db:backup:restore-test": "node scripts/backup.js restore-test",

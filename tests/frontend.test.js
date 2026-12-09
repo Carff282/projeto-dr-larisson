@@ -48,3 +48,85 @@ test('step status select is visible, not wrapped in a screen-reader-only label',
   assert.doesNotMatch(source, /portal-sr-only/);
   assert.match(source, /controls\.append\(statusSelect, save\)/);
 });
+
+test('panel dates use the viewer time zone: late-evening events keep their day, plain dates never shift', () => {
+  for (const dir of ['clinica/js', 'paciente/js']) {
+    // Node 18 não detecta sozinho que um .js fora de "type": "module" é ESM; data: URL funciona em todas as versões.
+    const url = `data:text/javascript,${encodeURIComponent(readFileSync(path.join(ROOT, dir, 'dom.js'), 'utf8'))}`;
+    const output = execFileSync(process.execPath, ['--input-type=module', '-e', `
+      const { formatDate, localDay } = await import(${JSON.stringify(url)});
+      console.log(JSON.stringify([
+        formatDate('2026-12-10T01:30:00.000Z'),
+        formatDate('1988-03-15'),
+        localDay('2026-05-31T23:59:00-03:00'),
+        formatDate(null)
+      ]));
+    `], { env: { ...process.env, TZ: 'America/Sao_Paulo' }, encoding: 'utf8' });
+    assert.deepEqual(JSON.parse(output), ['09/12/2026', '15/03/1988', '2026-05-31', 'Não informado'], dir);
+  }
+});
+
+test('patient panel checks the dashboard response before drawing it', () => {
+  const source = readFileSync(path.join(ROOT, 'paciente/js/painel.js'), 'utf8');
+  assert.match(source, /if \(!response\.ok\) throw new Error\(result\.error \|\| 'Não foi possível carregar seu acompanhamento\.'\)/);
+  assert.doesNotMatch(source, /\(await request\([^)]*\)\)\.json\(\)/);
+});
+
+test('dentist-facing texts never call the user "médico"', () => {
+  const files = ['clinica/painel.html', 'backend/questionnaires.js', 'backend/routes/clinic/questionnaires.js',
+    ...moduleFiles('clinica/js').map(file => path.relative(ROOT, file))];
+  for (const file of files) {
+    assert.doesNotMatch(readFileSync(path.join(ROOT, file), 'utf8'), /\bm[ée]dic[oa]\b/i, file);
+  }
+});
+
+const PORTAL_CSS = () => readFileSync(path.join(ROOT, 'paciente/portal.css'), 'utf8').replace(/\r\n/g, '\n');
+
+test('dates and notes in timeline cards sit on their own lines instead of running together', () => {
+  assert.match(PORTAL_CSS(), /\.portal-timeline-item > small \{\n  display: block;/);
+});
+
+test('raw-score confirmation checkbox keeps its natural size, beside its text', () => {
+  const css = PORTAL_CSS();
+  assert.match(css, /\.portal-form-grid input\[type="checkbox"\] \{\n  width: auto;\n  min-height: 0;/);
+  assert.match(css, /\.portal-form-grid h3,\n\.portal-form-grid h4 \{\n  grid-column: 1 \/ -1;/);
+  assert.match(css, /\.portal-form-grid > \.portal-field:has\(input\[type="checkbox"\]\) \{\n  grid-column: 1 \/ -1;/);
+});
+
+test('form grid fields keep their own height instead of stretching to the tallest neighbour', () => {
+  assert.match(PORTAL_CSS(), /\.portal-form-grid \{\n  display: grid;\n  grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);\n  align-items: start;/);
+});
+
+test('new-patient form stays folded away unless there is no patient yet', () => {
+  const html = readFileSync(path.join(ROOT, 'clinica/painel.html'), 'utf8');
+  assert.match(html, /<details id="create-patient" class="portal-accordion">\s*<summary>[\s\S]*?<form id="create-patient-form"[\s\S]*?<\/form>\s*<\/div>\s*<\/details>/);
+  assert.doesNotMatch(html, /<details id="create-patient"[^>]*\bopen\b/);
+  assert.match(readFileSync(path.join(ROOT, 'clinica/js/painel.js'), 'utf8'),
+    /if \(!result\.patients\.length\) \{\s*document\.getElementById\('create-patient'\)\.open = true;/);
+});
+
+test('questionnaire release form carries one short explanation, not three stacked notices', () => {
+  const html = readFileSync(path.join(ROOT, 'clinica/painel.html'), 'utf8');
+  const form = html.match(/<form id="release-form"[\s\S]*?<\/form>/)[0];
+  assert.equal((form.match(/class="portal-(muted|demo-notice)"/g) || []).length, 1);
+  assert.doesNotMatch(readFileSync(path.join(ROOT, 'clinica/js/questionarios.js'), 'utf8'), /não interpreta nem classifica/);
+});
+
+test('dentist step cards show the same status badge the patient sees', () => {
+  const source = readFileSync(path.join(ROOT, 'clinica/js/etapas.js'), 'utf8');
+  assert.match(source, /makeElement\('span', `portal-badge portal-badge--\$\{step\.status\}`, label\)/);
+});
+
+test('patient questionnaire list says when nothing is waiting to be answered', () => {
+  const source = readFileSync(path.join(ROOT, 'paciente/js/questionarios.js'), 'utf8');
+  assert.match(source, /if \(!available\.length\) list\.append\(makeElement\('p', 'portal-empty', 'Nenhum questionário pendente no momento\.'\)\);/);
+});
+
+test('chart text is sized for the 560-unit viewBox, and the donut caption sits below the ring', () => {
+  const css = PORTAL_CSS();
+  const size = name => Number(css.match(new RegExp(String.raw`\.portal-chart-${name} \{[^}]*font-size: (\d+)px`))[1]);
+  assert.ok(size('label') >= 20 && size('value') >= 22, 'scaled down to a ~300px card, smaller text becomes unreadable');
+  assert.match(css, /@media \(max-width: 560px\) \{\s*\.portal-chart-value \{\s*font-size: 26px;\s*\}\s*\.portal-chart-label \{\s*font-size: 24px;/);
+  // Anel: centro 110, raio 72, traço 22 → termina em y=193.
+  assert.match(readFileSync(path.join(ROOT, 'paciente/js/graficos.js'), 'utf8'), /\{ x: 280, y: 216, class: 'portal-chart-label'/);
+});
