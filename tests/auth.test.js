@@ -15,8 +15,10 @@ const PATIENT_ID = 'e470c79a-d949-48b2-b606-15704ceaa616';
 
 function createMemoryPool(passwordHash) {
   const sessions = new Map();
+  const loginAttempts = new Map();
   return {
     sessions,
+    loginAttempts,
     async query(sql, values = []) {
       if (sql.includes('FROM patient_accounts pa') && sql.includes('WHERE pa.email = $1')) {
         return {
@@ -45,6 +47,16 @@ function createMemoryPool(passwordHash) {
         return { rows: [] };
       }
       if (sql.includes('INSERT INTO security_audit_events')) return { rows: [], rowCount: 1 };
+      // Imita a tabela login_attempts (sem expiração: os testes duram menos que a janela).
+      if (sql.startsWith('DELETE FROM login_attempts WHERE reset_at')) return { rows: [] };
+      if (sql.includes('INSERT INTO login_attempts')) {
+        loginAttempts.set(values[0], (loginAttempts.get(values[0]) || 0) + 1);
+        return { rows: [{ hits: loginAttempts.get(values[0]), reset_at: new Date(Date.now() + values[1]) }] };
+      }
+      if (sql.startsWith('UPDATE login_attempts SET hits = GREATEST')) {
+        loginAttempts.set(values[0], Math.max((loginAttempts.get(values[0]) || 0) - 1, 0));
+        return { rows: [] };
+      }
       if (sql.includes('FROM patient_sessions ps')) {
         const session = sessions.get(values[0]);
         return session && new Date(session.expiresAt) > new Date()
@@ -61,9 +73,9 @@ function createMemoryPool(passwordHash) {
   };
 }
 
-async function startTestServer() {
+async function startTestServer(existingPool) {
   const passwordHash = await hashPassword(PASSWORD);
-  const pool = createMemoryPool(passwordHash);
+  const pool = existingPool || createMemoryPool(passwordHash);
   const dummyPasswordHash = await hashPassword('senha-dummy-ficticia-para-teste');
   const app = createApp({
     pool,
@@ -204,6 +216,39 @@ test('auth API rejects cross-origin credential mutations', async t => {
 
   assert.equal(response.status, 403);
   assert.equal(server.pool.sessions.size, 0);
+});
+
+test('login limit counts only failed attempts and survives a server restart', async t => {
+  let server = await startTestServer();
+  t.after(() => server.close());
+
+  async function login(password) {
+    const csrfResponse = await fetch(`${server.url}/api/auth/csrf`);
+    const { csrfToken } = await csrfResponse.json();
+    return fetch(`${server.url}/api/auth/login`, {
+      method: 'POST',
+      headers: {
+        Origin: ORIGIN,
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken,
+        Cookie: getCookie(csrfResponse.headers.get('set-cookie'), 'paciente_csrf')
+      },
+      body: JSON.stringify({ email: EMAIL, password })
+    });
+  }
+
+  for (let i = 0; i < 6; i += 1) assert.equal((await login(PASSWORD)).status, 200, `acerto ${i + 1}`);
+  for (let i = 0; i < 5; i += 1) assert.equal((await login('senha-errada-ficticia')).status, 401, `erro ${i + 1}`);
+  assert.equal((await login(PASSWORD)).status, 429);
+  assert.equal([...server.pool.loginAttempts.keys()].some(key => key.includes('127.0.0.1')), false);
+
+  // Um servidor novo com o mesmo banco continua bloqueando.
+  const pool = server.pool;
+  await server.close();
+  server = await startTestServer(pool);
+  const blocked = await login(PASSWORD);
+  assert.equal(blocked.status, 429);
+  assert.deepEqual(await blocked.json(), { error: 'Não foi possível validar o acesso. Aguarde antes de tentar novamente.' });
 });
 
 test('public and patient pages link to the public site without exposing the clinic login in navigation', async t => {

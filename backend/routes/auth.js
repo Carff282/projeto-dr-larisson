@@ -21,7 +21,7 @@ function createAuthRouter({ config, pool, dummyPasswordHash }) {
 
   router.get('/csrf', csrf.issueToken);
 
-  router.post('/login', createLoginRateLimit(), csrf.protectMutation, async (req, res) => {
+  router.post('/login', createLoginRateLimit(pool, 'paciente-login'), csrf.protectMutation, async (req, res) => {
     try {
       const result = await authService.login(req.body?.email, req.body?.password);
       if (!result.ok) {
