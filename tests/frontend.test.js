@@ -96,3 +96,11 @@ test('raw-score confirmation checkbox keeps its natural size, beside its text', 
 test('form grid fields keep their own height instead of stretching to the tallest neighbour', () => {
   assert.match(PORTAL_CSS(), /\.portal-form-grid \{\n  display: grid;\n  grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);\n  align-items: start;/);
 });
+
+test('new-patient form stays folded away unless there is no patient yet', () => {
+  const html = readFileSync(path.join(ROOT, 'clinica/painel.html'), 'utf8');
+  assert.match(html, /<details id="create-patient" class="portal-accordion">\s*<summary>[\s\S]*?<form id="create-patient-form"[\s\S]*?<\/form>\s*<\/div>\s*<\/details>/);
+  assert.doesNotMatch(html, /<details id="create-patient"[^>]*\bopen\b/);
+  assert.match(readFileSync(path.join(ROOT, 'clinica/js/painel.js'), 'utf8'),
+    /if \(!result\.patients\.length\) \{\s*document\.getElementById\('create-patient'\)\.open = true;/);
+});

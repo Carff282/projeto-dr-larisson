@@ -53,14 +53,13 @@
         <p id="patient-demo-label" class="portal-muted"></p>
       </section>
 
-      <section class="portal-section" aria-labelledby="create-patient-title">
-        <div class="portal-section-heading">
-          <div>
-            <p class="portal-eyebrow">CADASTRO CONTROLADO</p>
-            <h2 id="create-patient-title">Criar acesso de paciente</h2>
-          </div>
-          <p>Você cria e libera o acesso de cada paciente.</p>
-        </div>
+      <details id="create-patient" class="portal-accordion">
+        <summary>
+          <span>Novo paciente</span>
+          <span class="portal-accordion-hint">Criar acesso ao portal</span>
+        </summary>
+        <div class="portal-accordion-content">
+        <p class="portal-muted">Você cria e libera o acesso de cada paciente.</p>
         <form id="create-patient-form" class="portal-panel portal-form-grid">
           <div class="portal-field">
             <label for="new-patient-name">Nome completo</label>
@@ -81,7 +80,8 @@
           <p id="create-patient-status" class="portal-status" aria-live="polite" role="status"></p>
           <button class="portal-button" type="submit">Criar conta e liberar acesso</button>
         </form>
-      </section>
+        </div>
+      </details>
 
       <div id="clinic-workspace" hidden>
         <section class="portal-section" aria-labelledby="clinic-profile-title">
