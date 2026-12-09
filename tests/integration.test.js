@@ -9,6 +9,7 @@ const { createServer } = require('node:http');
 const { Pool } = require('pg');
 const { createApp } = require('../backend/app');
 const { hashPassword } = require('../backend/auth/password');
+const { createPostgresStore } = require('../backend/auth/rate-limit');
 const { listMigrations, runMigrations } = require('../backend/migrations');
 require('../backend/db'); // mesmo leitor de DATE que o servidor usa
 
@@ -74,6 +75,24 @@ test.describe('PostgreSQL', { skip }, () => {
        WHERE table_name = 'patient_accounts' AND column_name = 'temporary_password_expires_at'`
     );
     assert.equal(column.rowCount, 1);
+  });
+
+  test('login attempt counters live in the database, expire and are kept apart per limiter', async () => {
+    await runMigrations(pool);
+    const store = createPostgresStore(pool, 'paciente-login');
+    assert.equal((await store.increment('10.0.0.1')).totalHits, 1);
+    assert.equal((await store.increment('10.0.0.1')).totalHits, 2);
+    await store.decrement('10.0.0.1');
+    // Outra instância (como após reiniciar) vê a mesma contagem; outro limitador não.
+    assert.equal((await createPostgresStore(pool, 'paciente-login').increment('10.0.0.1')).totalHits, 2);
+    assert.equal((await createPostgresStore(pool, 'dentista-login').increment('10.0.0.1')).totalHits, 1);
+
+    await pool.query("UPDATE login_attempts SET reset_at = NOW() - INTERVAL '1 second'");
+    const fresh = await store.increment('10.0.0.1');
+    assert.equal(fresh.totalHits, 1);
+    assert.ok(fresh.resetTime > new Date());
+    const stored = await pool.query('SELECT key_hash FROM login_attempts');
+    assert.ok(stored.rows.every(row => !row.key_hash.includes('10.0.0.1')));
   });
 
   test('security audit events are append-only in the database', async () => {

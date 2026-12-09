@@ -25,7 +25,7 @@ function createClinicAuthRouter({ config, pool, dummyPasswordHash }) {
   });
 
   router.get('/csrf', csrf.issueToken);
-  router.post('/login', createLoginRateLimit(), csrf.protectMutation, async (req, res) => {
+  router.post('/login', createLoginRateLimit(pool, 'dentista-login'), csrf.protectMutation, async (req, res) => {
     try {
       const result = await authService.login(req.body?.email, req.body?.password);
       if (!result.ok) return res.status(401).json({ error: 'E-mail ou senha inválidos.' });
@@ -76,7 +76,7 @@ function createClinicAuthRouter({ config, pool, dummyPasswordHash }) {
   });
 
   // Troca da própria senha: confere a atual e encerra as outras sessões; a sessão em uso continua.
-  router.post('/password', createLoginRateLimit(), csrf.protectMutation, async (req, res) => {
+  router.post('/password', createLoginRateLimit(pool, 'dentista-senha'), csrf.protectMutation, async (req, res) => {
     const { currentPassword, newPassword } = req.body || {};
     if (typeof newPassword !== 'string' || newPassword.length < 12 || newPassword.length > 1024) {
       return res.status(400).json({ error: 'A nova senha deve ter entre 12 e 1024 caracteres.' });
