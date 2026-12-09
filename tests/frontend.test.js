@@ -104,3 +104,10 @@ test('new-patient form stays folded away unless there is no patient yet', () => 
   assert.match(readFileSync(path.join(ROOT, 'clinica/js/painel.js'), 'utf8'),
     /if \(!result\.patients\.length\) \{\s*document\.getElementById\('create-patient'\)\.open = true;/);
 });
+
+test('questionnaire release form carries one short explanation, not three stacked notices', () => {
+  const html = readFileSync(path.join(ROOT, 'clinica/painel.html'), 'utf8');
+  const form = html.match(/<form id="release-form"[\s\S]*?<\/form>/)[0];
+  assert.equal((form.match(/class="portal-(muted|demo-notice)"/g) || []).length, 1);
+  assert.doesNotMatch(readFileSync(path.join(ROOT, 'clinica/js/questionarios.js'), 'utf8'), /não interpreta nem classifica/);
+});

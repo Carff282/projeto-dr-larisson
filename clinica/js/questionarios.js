@@ -181,8 +181,7 @@ function renderClinicalValidation(questionnaires) {
   notice.append(
     makeElement('strong', '', selected.clinicalValidation.rawScoreEnabled
       ? 'Soma bruta disponível apenas para a sua revisão.'
-      : 'Soma bruta ainda não configurada.'),
-    makeElement('p', '', 'O sistema não interpreta nem classifica automaticamente. Depois de revisar as respostas, você confirma o resultado e registra a classificação para o tratamento.')
+      : 'Soma bruta ainda não configurada.')
   );
   const notes = makeElement('ul');
   for (const note of selected.clinicalValidation.notes) notes.append(makeElement('li', '', note));
