@@ -113,12 +113,22 @@
             <button class="portal-button" type="submit">Salvar cadastro</button>
             <button id="reset-patient-access" class="portal-button portal-button--secondary" type="button">Redefinir acesso</button>
           </form>
-          <div class="portal-panel portal-form-grid">
+          <div id="deactivate-access-panel" class="portal-panel portal-form-grid">
             <h3>Encerramento do acesso ao portal</h3>
             <p class="portal-muted">Desativa imediatamente o login, invalida sessões e remove o e-mail de autenticação. O prontuário e o e-mail de contato do cadastro clínico não são apagados.</p>
             <button id="deactivate-patient-access" class="portal-button portal-button--secondary" type="button">Desativar acesso do paciente</button>
             <p id="deactivate-access-status" class="portal-status" aria-live="polite" role="status"></p>
           </div>
+          <form id="reactivate-access-form" class="portal-panel portal-form-grid" hidden>
+            <h3>Reativar o acesso ao portal</h3>
+            <p class="portal-muted">Libera o login de novo com uma senha temporária. O paciente cria uma senha nova no primeiro acesso.</p>
+            <div class="portal-field">
+              <label for="reactivate-email">E-mail de acesso</label>
+              <input id="reactivate-email" name="email" type="email" maxlength="254" autocomplete="off" required>
+            </div>
+            <p id="reactivate-access-status" class="portal-status" aria-live="polite" role="status"></p>
+            <button class="portal-button" type="submit">Reativar acesso</button>
+          </form>
           <div class="portal-section-heading portal-correction-heading">
             <h3>Solicitações de correção cadastral</h3>
           </div>
@@ -211,6 +221,32 @@
           <div id="clinic-questionnaire-list" class="portal-clinic-questionnaires"></div>
         </section>
       </div>
+
+      <details id="clinic-account" class="portal-accordion">
+        <summary>
+          <span>Minha senha</span>
+          <span class="portal-accordion-hint">Trocar a senha de acesso</span>
+        </summary>
+        <div class="portal-accordion-content">
+          <form id="clinic-password-form" class="portal-panel portal-form-grid">
+            <div class="portal-field">
+              <label for="current-password">Senha atual</label>
+              <input id="current-password" name="currentPassword" type="password" autocomplete="current-password" maxlength="1024" required>
+            </div>
+            <div class="portal-field">
+              <label for="new-password">Nova senha (mínimo de 12 caracteres)</label>
+              <input id="new-password" name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required>
+            </div>
+            <div class="portal-field">
+              <label for="confirm-password">Repita a nova senha</label>
+              <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required>
+            </div>
+            <p class="portal-muted">Os outros aparelhos conectados à sua conta saem ao trocar a senha.</p>
+            <p id="clinic-password-status" class="portal-status" aria-live="polite" role="status"></p>
+            <button class="portal-button" type="submit">Trocar senha</button>
+          </form>
+        </div>
+      </details>
     </div>
   </main>
   <dialog id="access-credential-dialog" class="portal-dialog" aria-labelledby="credential-title">

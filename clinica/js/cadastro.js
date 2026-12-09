@@ -14,7 +14,12 @@ export function renderProfile(patient) {
   document.getElementById('patient-access-status').textContent = patient.access_disabled_at
     ? `Acesso ao portal desativado em ${formatDate(patient.access_disabled_at)}. O histórico clínico foi preservado.`
     : `Acesso ao portal ativo: ${patient.login_email}.`;
-  document.getElementById('deactivate-patient-access').disabled = Boolean(patient.access_disabled_at);
+  const disabled = Boolean(patient.access_disabled_at);
+  document.getElementById('deactivate-access-panel').hidden = disabled;
+  document.getElementById('reset-patient-access').disabled = disabled;
+  document.getElementById('deactivate-patient-access').disabled = disabled;
+  document.getElementById('reactivate-access-form').hidden = !disabled;
+  if (disabled) document.getElementById('reactivate-email').value = patient.contact_email || '';
   document.getElementById('patient-demo-label').textContent = patient.is_demo
     ? `Conta de demonstração${patient.login_email ? ` — acesso: ${patient.login_email}` : ''}`
     : patient.login_email ? `Acesso: ${patient.login_email}` : 'Acesso ao portal desativado.';
@@ -87,6 +92,23 @@ export function setupProfile() {
     }
   });
 
+  document.getElementById('reactivate-access-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formStatus = document.getElementById('reactivate-access-status');
+    if (!state.patientId || !form.reportValidity()) return;
+    const email = form.elements.email.value;
+    try {
+      const result = await mutate(patientUrl('/access-reactivation'), 'POST', { email });
+      const displayName = document.getElementById('patient-display-name').value;
+      await state.loadPatients(state.patientId);
+      showTemporaryCredentials({ displayName, email }, result.temporaryPassword);
+      showStatus(formStatus, '');
+    } catch (error) {
+      showStatus(formStatus, error.message, 'error');
+    }
+  });
+
   document.getElementById('deactivate-patient-access').addEventListener('click', async event => {
     if (!state.patientId || !window.confirm(
       'Desativar o acesso do paciente? O login será bloqueado, as sessões encerradas e o e-mail de autenticação removido. O prontuário e o e-mail de contato do cadastro clínico serão preservados.'
@@ -97,7 +119,8 @@ export function setupProfile() {
     try {
       await mutate(patientUrl('/access-deactivation'), 'POST', {});
       await state.loadPatients(state.patientId);
-      showStatus(formStatus, 'Acesso desativado; prontuário preservado.', 'success');
+      // O painel de desativação some; o aviso aparece no formulário de reativação, que fica visível.
+      showStatus(document.getElementById('reactivate-access-status'), 'Acesso desativado; prontuário preservado.', 'success');
     } catch (error) {
       showStatus(formStatus, error.message, 'error');
       button.disabled = false;

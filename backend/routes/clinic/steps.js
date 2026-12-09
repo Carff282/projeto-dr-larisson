@@ -56,6 +56,16 @@ function registerStepRoutes(router, { pool, csrf, requireClinician, requireUuids
       if (!STEP_STATUSES.includes(status)) {
         return res.status(400).json({ error: 'Status de etapa inválido.' });
       }
+      // Título, descrição e data são opcionais: só mudam quando vêm no pedido; data vazia apaga a data.
+      const body = req.body || {};
+      const title = 'title' in body ? cleanText(body.title, 160) : null;
+      const summary = 'summary' in body ? cleanText(body.summary, 1200) : null;
+      const changesDate = 'targetDate' in body;
+      const targetDate = body.targetDate || null;
+      if (('title' in body && !title) || ('summary' in body && !summary) || !isOptionalDate(targetDate)) {
+        return res.status(400).json({ error: 'Confira os dados da etapa informada.' });
+      }
+      const changedFields = ['status', ...['title', 'summary', 'targetDate'].filter(field => field in body)];
 
       const result = await withAuditedMutation(
         pool,
@@ -63,10 +73,13 @@ function registerStepRoutes(router, { pool, csrf, requireClinician, requireUuids
           `UPDATE patient_treatment_steps
            SET status = $3::text,
                completed_at = CASE WHEN $3::text = 'completed' THEN COALESCE(completed_at, CURRENT_DATE) ELSE NULL END,
+               title = COALESCE($4, title),
+               patient_summary = COALESCE($5, patient_summary),
+               target_date = CASE WHEN $6::boolean THEN $7::date ELSE target_date END,
                updated_at = NOW()
            WHERE id = $1 AND patient_id = $2
            RETURNING id`,
-          [req.params.stepId, req.params.patientId, status]
+          [req.params.stepId, req.params.patientId, status, title, summary, changesDate, targetDate]
         ),
         queryResult => queryResult.rowCount ? ({
           actorType: 'clinic',
@@ -74,7 +87,8 @@ function registerStepRoutes(router, { pool, csrf, requireClinician, requireUuids
           patientId: req.params.patientId,
           action: 'clinic.treatment_step_updated',
           resourceType: 'treatment_step',
-          resourceId: req.params.stepId
+          resourceId: req.params.stepId,
+          metadata: { changedFields }
         }) : null
       );
       if (!result.rowCount) return res.status(404).json({ error: 'Etapa não encontrada.' });

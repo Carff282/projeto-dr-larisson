@@ -7,6 +7,7 @@ import { renderRecords, setupRecords } from './atendimentos.js';
 import { renderQuestionnaireOptions, renderQuestionnaires, setupQuestionnaires } from './questionarios.js';
 import { renderCorrectionRequests } from './correcoes.js';
 import { loadUpdates, showUpdates } from './atualizacoes.js';
+import { setupAccount } from './conta.js';
 
 const select = document.getElementById('patient-select');
 const workspace = document.getElementById('clinic-workspace');
@@ -70,6 +71,7 @@ async function start() {
   setupSteps();
   setupRecords();
   setupQuestionnaires();
+  setupAccount();
 
   select.addEventListener('change', async () => {
     state.patientId = select.value;

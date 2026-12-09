@@ -127,6 +127,24 @@ function renderReviewForm(assignment) {
   return form;
 }
 
+function renderCancelButton(assignment) {
+  const button = makeElement('button', 'portal-button portal-button--secondary portal-button--compact', 'Cancelar liberação');
+  button.type = 'button';
+  button.addEventListener('click', async () => {
+    if (!window.confirm(`Cancelar "${assignment.title}"? O paciente deixa de ver este questionário.`)) return;
+    button.disabled = true;
+    try {
+      await mutate(patientUrl(`/questionnaires/${encodeURIComponent(assignment.id)}`), 'DELETE', {});
+      await state.loadPatient();
+      showStatus(statusNode, 'Liberação do questionário cancelada.', 'success');
+    } catch (error) {
+      showStatus(statusNode, error.message, 'error');
+      button.disabled = false;
+    }
+  });
+  return button;
+}
+
 export function renderQuestionnaires(assignments) {
   const list = document.getElementById('clinic-questionnaire-list');
   list.replaceChildren();
@@ -167,6 +185,8 @@ export function renderQuestionnaires(assignments) {
       } else {
         card.append(form);
       }
+    } else {
+      card.append(renderCancelButton(assignment));
     }
     list.append(card);
   }

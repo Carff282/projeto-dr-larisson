@@ -1,11 +1,12 @@
 'use strict';
 
 const express = require('express');
-const { parseCookies, serializeCookie } = require('../auth/session');
+const { hashToken, parseCookies, serializeCookie } = require('../auth/session');
+const { hashPassword, verifyPassword } = require('../auth/password');
 const { createCsrfMiddleware } = require('../auth/csrf');
 const { createLoginRateLimit } = require('../auth/rate-limit');
 const { createClinicAuthService } = require('../auth/clinic-service');
-const { writeAudit } = require('../audit');
+const { withAuditedMutation, writeAudit } = require('../audit');
 const { cookieNames } = require('../auth/cookies');
 
 function createClinicAuthRouter({ config, pool, dummyPasswordHash }) {
@@ -71,6 +72,47 @@ function createClinicAuthRouter({ config, pool, dummyPasswordHash }) {
     } catch {
       console.error('Falha ao consultar a sessão clínica.');
       res.status(500).json({ error: 'Não foi possível verificar a sessão agora.' });
+    }
+  });
+
+  // Troca da própria senha: confere a atual e encerra as outras sessões; a sessão em uso continua.
+  router.post('/password', createLoginRateLimit(), csrf.protectMutation, async (req, res) => {
+    const { currentPassword, newPassword } = req.body || {};
+    if (typeof newPassword !== 'string' || newPassword.length < 12 || newPassword.length > 1024) {
+      return res.status(400).json({ error: 'A nova senha deve ter entre 12 e 1024 caracteres.' });
+    }
+    if (newPassword === currentPassword) {
+      return res.status(400).json({ error: 'A nova senha precisa ser diferente da atual.' });
+    }
+    try {
+      const sessionToken = parseCookies(req.headers.cookie).get(sessionCookieName);
+      const clinician = await authService.getClinician(sessionToken);
+      if (!clinician) return res.status(401).json({ error: 'Sessão inválida ou expirada.' });
+      const account = await pool.query('SELECT password_hash FROM clinic_accounts WHERE id = $1', [clinician.id]);
+      if (!await verifyPassword(currentPassword, account.rows[0]?.password_hash)) {
+        // 400 e não 401: o painel trata 401 como sessão expirada e sairia da conta.
+        return res.status(400).json({ error: 'A senha atual não confere.' });
+      }
+      const passwordHash = await hashPassword(newPassword);
+      await withAuditedMutation(pool, async client => {
+        await client.query('UPDATE clinic_accounts SET password_hash = $2 WHERE id = $1', [clinician.id, passwordHash]);
+        const ended = await client.query(
+          'DELETE FROM clinic_sessions WHERE clinic_account_id = $1 AND token_hash <> $2',
+          [clinician.id, hashToken(sessionToken)]
+        );
+        return ended.rowCount;
+      }, endedSessions => ({
+        actorType: 'clinic',
+        actorId: clinician.id,
+        action: 'clinic.password_change',
+        resourceType: 'clinic_account',
+        resourceId: clinician.id,
+        metadata: { endedSessions }
+      }));
+      res.json({ saved: true });
+    } catch {
+      console.error('Falha ao trocar a senha de uma conta clínica.');
+      res.status(500).json({ error: 'Não foi possível trocar a senha agora.' });
     }
   });
 
