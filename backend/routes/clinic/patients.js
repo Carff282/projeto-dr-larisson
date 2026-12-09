@@ -158,6 +158,49 @@ function registerPatientRoutes(router, { pool, csrf, requireClinician, requirePa
       res.json({ deactivated: true, disabledAt: result.rows[0].disabled_at });
     });
 
+  router.post('/patients/:patientId/access-reactivation', csrf.protectMutation,
+    failsWith('Falha ao reativar o acesso de uma conta de paciente.', 'Não foi possível reativar o acesso agora.'),
+    requireClinician, requirePatientAccess('patientId'),
+    async (req, res) => {
+      const { clinician } = req;
+      const email = normalizeEmail(req.body?.email);
+      if (!isValidEmail(email)) return res.status(400).json({ error: 'Informe um e-mail de acesso válido.' });
+
+      const firstAccessPassword = temporaryPassword();
+      const passwordHash = await hashPassword(firstAccessPassword);
+      let result;
+      try {
+        result = await withAuditedMutation(
+          pool,
+          client => client.query(
+            `UPDATE patient_accounts
+             SET email = $2,
+                 password_hash = $3,
+                 disabled_at = NULL,
+                 disabled_by_clinic_account_id = NULL,
+                 must_change_password = TRUE,
+                 temporary_password_expires_at = NOW() + INTERVAL '24 hours'
+             WHERE patient_id = $1 AND disabled_at IS NOT NULL
+             RETURNING id`,
+            [req.params.patientId, email, passwordHash]
+          ),
+          queryResult => queryResult.rowCount ? ({
+            actorType: 'clinic',
+            actorId: clinician.id,
+            patientId: req.params.patientId,
+            action: 'clinic.patient_access_reactivated',
+            resourceType: 'patient_account',
+            resourceId: queryResult.rows[0].id
+          }) : null
+        );
+      } catch (error) {
+        if (error.code === '23505') return res.status(409).json({ error: 'Já existe uma conta para este e-mail.' });
+        throw error;
+      }
+      if (!result.rowCount) return res.status(409).json({ error: 'O acesso deste paciente já está ativo.' });
+      res.json({ temporaryPassword: firstAccessPassword });
+    });
+
   router.get('/patients',
     failsWith('Falha ao carregar a lista clínica de pacientes.', 'Não foi possível carregar a lista agora.'),
     requireClinician,

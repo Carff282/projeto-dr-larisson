@@ -80,6 +80,37 @@ function registerQuestionnaireRoutes(router, {
       res.status(201).json({ id, title: questionnaire.title, status: 'available' });
     });
 
+  // Só um questionário ainda não respondido pode ser cancelado; respostas nunca são apagadas.
+  router.delete('/patients/:patientId/questionnaires/:assignmentId', csrf.protectMutation,
+    failsWith('Falha ao cancelar um questionário liberado.', 'Não foi possível cancelar o questionário agora.'),
+    requireClinician, requireUuids('Questionário não encontrado.', 'patientId', 'assignmentId'),
+    requirePatientAccess('patientId'),
+    async (req, res) => {
+      const { clinician } = req;
+      const result = await withAuditedMutation(
+        pool,
+        client => client.query(
+          `DELETE FROM patient_questionnaire_assignments
+           WHERE id = $1 AND patient_id = $2 AND status = 'available' AND answers IS NULL
+           RETURNING questionnaire_key, version`,
+          [req.params.assignmentId, req.params.patientId]
+        ),
+        queryResult => queryResult.rowCount ? ({
+          actorType: 'clinic',
+          actorId: clinician.id,
+          patientId: req.params.patientId,
+          action: 'clinic.questionnaire_release_cancelled',
+          resourceType: 'questionnaire_assignment',
+          resourceId: req.params.assignmentId,
+          metadata: { questionnaireKey: queryResult.rows[0].questionnaire_key, version: queryResult.rows[0].version }
+        }) : null
+      );
+      if (!result.rowCount) {
+        return res.status(409).json({ error: 'Este questionário já foi respondido ou não existe mais.' });
+      }
+      res.json({ cancelled: true });
+    });
+
   router.post('/patients/:patientId/questionnaires/:assignmentId/review', csrf.protectMutation,
     failsWith('Falha ao registrar a revisão de um questionário.', 'Não foi possível registrar a revisão agora.'),
     requireClinician, requireUuids('Resposta não encontrada.', 'patientId', 'assignmentId'),

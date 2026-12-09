@@ -130,3 +130,21 @@ test('chart text is sized for the 560-unit viewBox, and the donut caption sits b
   // Anel: centro 110, raio 72, traço 22 → termina em y=193.
   assert.match(readFileSync(path.join(ROOT, 'paciente/js/graficos.js'), 'utf8'), /\{ x: 280, y: 216, class: 'portal-chart-label'/);
 });
+
+test('dentist panel offers reactivation, step editing, release cancelling and its own password change', () => {
+  const html = readFileSync(path.join(ROOT, 'clinica/painel.html'), 'utf8');
+  assert.match(html, /<form id="reactivate-access-form"[^>]*\bhidden\b/);
+  assert.match(html, /<details id="clinic-account" class="portal-accordion">[\s\S]*?<form id="clinic-password-form"/);
+  const read = file => readFileSync(path.join(ROOT, 'clinica/js', file), 'utf8');
+  assert.match(read('cadastro.js'), /patientUrl\('\/access-reactivation'\)/);
+  assert.match(read('etapas.js'), /item\.append\(controls, renderEditForm\(step\)\)/);
+  assert.match(read('questionarios.js'), /\} else \{\s*card\.append\(renderCancelButton\(assignment\)\);/);
+  assert.match(read('painel.js'), /setupAccount\(\);/);
+});
+
+test('password confirmation is re-checked on every keystroke, since an invalid form never fires submit', () => {
+  const source = readFileSync(path.join(ROOT, 'clinica/js/conta.js'), 'utf8');
+  assert.match(source, /form\.addEventListener\('input', \(\) => \{\s*confirm\.setCustomValidity/);
+  const submitHandler = source.slice(source.indexOf("addEventListener('submit'"));
+  assert.doesNotMatch(submitHandler, /setCustomValidity/);
+});

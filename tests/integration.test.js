@@ -280,13 +280,51 @@ test.describe('PostgreSQL', { skip }, () => {
     await expectStatus(dentist.send('POST', `${patientPath}/access-deactivation`), 200, 'desativar acesso');
     await expectStatus(patient.send('POST', '/api/auth/login', { email: 'paciente-completo@example.invalid', password: reset.temporaryPassword }), 401, 'login após desativar');
 
+    await expectStatus(dentist.send('POST', `${patientPath}/access-reactivation`, { email: 'nao-e-email' }), 400, 'reativar com e-mail inválido');
+    const reactivated = await expectStatus(dentist.send('POST', `${patientPath}/access-reactivation`, { email: ' Volta@Example.invalid ' }), 200, 'reativar acesso');
+    await expectStatus(dentist.send('POST', `${patientPath}/access-reactivation`, { email: 'volta@example.invalid' }), 409, 'reativar de novo');
+    await expectStatus(patient.send('POST', '/api/auth/login', { email: 'volta@example.invalid', password: reactivated.temporaryPassword }), 200, 'login após reativar');
+    await expectStatus(patient.get('/api/patient/dashboard'), 428, 'reativado precisa criar senha nova');
+
+    await expectStatus(dentist.send('POST', `${patientPath}/steps`, { title: 'Etapa', summary: 'Resumo.', status: 'pending', targetDate: '2026-07-01' }), 201, 'criar etapa');
+    const [step] = (await expectStatus(dentist.get(patientPath), 200, 'detalhe')).steps;
+    await expectStatus(dentist.send('PATCH', `${patientPath}/steps/${step.id}`, { status: 'pending', title: ' ' }), 400, 'título vazio');
+    await expectStatus(dentist.send('PATCH', `${patientPath}/steps/${step.id}`, {
+      status: 'in_progress', title: 'Etapa renomeada', summary: 'Resumo novo.', targetDate: ''
+    }), 200, 'editar etapa');
+    let [edited] = (await expectStatus(dentist.get(patientPath), 200, 'detalhe')).steps;
+    assert.deepEqual([edited.title, edited.summary, edited.status, edited.target_date], ['Etapa renomeada', 'Resumo novo.', 'in_progress', null]);
+    await expectStatus(dentist.send('PATCH', `${patientPath}/steps/${step.id}`, { status: 'completed' }), 200, 'só status');
+    [edited] = (await expectStatus(dentist.get(patientPath), 200, 'detalhe')).steps;
+    assert.deepEqual([edited.title, edited.summary, edited.status], ['Etapa renomeada', 'Resumo novo.', 'completed'], 'só o status muda');
+
+    const extra = await expectStatus(dentist.send('POST', `${patientPath}/questionnaires`, { key: 'lipp-stress' }), 201, 'liberar outro');
+    await expectStatus(dentist.send('DELETE', `${patientPath}/questionnaires/${lipp.id}`), 409, 'respondido não se cancela');
+    await expectStatus(dentist.send('DELETE', `${patientPath}/questionnaires/${extra.id}`), 200, 'cancelar liberação');
+    await expectStatus(dentist.send('DELETE', `${patientPath}/questionnaires/${extra.id}`), 409, 'cancelar de novo');
+    const remaining = (await expectStatus(dentist.get(patientPath), 200, 'detalhe')).questionnaires.map(item => item.id);
+    assert.ok(!remaining.includes(extra.id) && remaining.includes(lipp.id));
+
+    const otherDevice = await browser('/api/clinic/auth');
+    await expectStatus(otherDevice.send('POST', '/api/clinic/auth/login', { email: CLINIC_EMAIL, password: CLINIC_PASSWORD }), 200, 'login em outro aparelho');
+    await expectStatus(dentist.send('POST', '/api/clinic/auth/password', { currentPassword: 'errada-errada-errada', newPassword: 'nova-senha-do-dentista' }), 400, 'senha atual errada');
+    await expectStatus(dentist.send('POST', '/api/clinic/auth/password', { currentPassword: CLINIC_PASSWORD, newPassword: 'curta' }), 400, 'senha nova curta');
+    await expectStatus(dentist.send('POST', '/api/clinic/auth/password', { currentPassword: CLINIC_PASSWORD, newPassword: 'nova-senha-do-dentista' }), 200, 'trocar senha do dentista');
+    await expectStatus(dentist.get('/api/clinic/auth/me'), 200, 'sessão atual continua');
+    await expectStatus(otherDevice.get('/api/clinic/auth/me'), 401, 'outro aparelho sai');
+    const relogin = await browser('/api/clinic/auth');
+    await expectStatus(relogin.send('POST', '/api/clinic/auth/login', { email: CLINIC_EMAIL, password: CLINIC_PASSWORD }), 401, 'senha antiga recusada');
+    await expectStatus(relogin.send('POST', '/api/clinic/auth/login', { email: CLINIC_EMAIL, password: 'nova-senha-do-dentista' }), 200, 'senha nova aceita');
+
     const audit = await pool.query('SELECT DISTINCT action FROM security_audit_events');
     const actions = new Set(audit.rows.map(row => row.action));
     for (const action of [
       'clinic.patient_created_and_access_released', 'clinic.patient_profile_updated', 'clinic.treatment_record_created',
       'clinic.questionnaire_released', 'patient.password_change', 'patient.questionnaire_submitted',
       'patient.profile_correction_requested', 'clinic.profile_correction_reviewed', 'clinic.patient_password_reset',
-      'clinic.questionnaire_clinical_decision_recorded', 'clinic.patient_access_deactivated'
+      'clinic.questionnaire_clinical_decision_recorded', 'clinic.patient_access_deactivated',
+      'clinic.patient_access_reactivated', 'clinic.treatment_step_updated', 'clinic.questionnaire_release_cancelled',
+      'clinic.password_change'
     ]) {
       assert.ok(actions.has(action), action);
     }
