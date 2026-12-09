@@ -528,6 +528,10 @@
   padding: 18px 20px;
 }
 
+.portal-timeline-item > small {
+  display: block;
+}
+
 .portal-timeline-item p {
   margin: 9px 0;
   color: #c3ccda;

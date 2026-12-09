@@ -79,3 +79,9 @@ test('dentist-facing texts never call the user "médico"', () => {
     assert.doesNotMatch(readFileSync(path.join(ROOT, file), 'utf8'), /\bm[ée]dic[oa]\b/i, file);
   }
 });
+
+const PORTAL_CSS = () => readFileSync(path.join(ROOT, 'paciente/portal.css'), 'utf8').replace(/\r\n/g, '\n');
+
+test('dates and notes in timeline cards sit on their own lines instead of running together', () => {
+  assert.match(PORTAL_CSS(), /\.portal-timeline-item > small \{\n  display: block;/);
+});
