@@ -5,7 +5,6 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { existsSync, readFileSync, readdirSync } = require('node:fs');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 
 const ROOT = path.resolve(__dirname, '..');
 const PANELS = [
@@ -52,7 +51,8 @@ test('step status select is visible, not wrapped in a screen-reader-only label',
 
 test('panel dates use the viewer time zone: late-evening events keep their day, plain dates never shift', () => {
   for (const dir of ['clinica/js', 'paciente/js']) {
-    const url = pathToFileURL(path.join(ROOT, dir, 'dom.js')).href;
+    // Node 18 não detecta sozinho que um .js fora de "type": "module" é ESM; data: URL funciona em todas as versões.
+    const url = `data:text/javascript,${encodeURIComponent(readFileSync(path.join(ROOT, dir, 'dom.js'), 'utf8'))}`;
     const output = execFileSync(process.execPath, ['--input-type=module', '-e', `
       const { formatDate, localDay } = await import(${JSON.stringify(url)});
       console.log(JSON.stringify([
