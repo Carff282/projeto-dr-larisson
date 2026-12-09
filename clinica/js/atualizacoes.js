@@ -9,7 +9,7 @@ export function showUpdates() {
   if (updatesSection) updatesSection.hidden = false;
 }
 
-function renderUpdates(updates) {
+function renderUpdates(updates, total) {
   if (!updatesSection || !updatesList) return;
   updatesList.replaceChildren();
   if (!updates.length) {
@@ -47,6 +47,10 @@ function renderUpdates(updates) {
     item.append(open);
     updatesList.append(item);
   }
+  if (total > updates.length) {
+    updatesList.append(makeElement('li', 'portal-empty',
+      `Mostrando as ${updates.length} respostas mais recentes de ${total}. Revise estas para ver as demais.`));
+  }
 }
 
 export async function loadUpdates() {
@@ -54,5 +58,5 @@ export async function loadUpdates() {
   const response = await request('/api/clinic/updates');
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || 'Não foi possível carregar as atualizações.');
-  renderUpdates(result.updates);
+  renderUpdates(result.updates, result.total);
 }

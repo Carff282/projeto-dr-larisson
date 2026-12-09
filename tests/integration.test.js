@@ -282,6 +282,7 @@ test.describe('PostgreSQL', { skip }, () => {
 
     const updates = await expectStatus(dentist.get('/api/clinic/updates'), 200, 'respostas aguardando revisão');
     assert.equal(updates.updates.length, 2);
+    assert.equal(updates.total, 2, 'total de respostas aguardando revisão');
     const detail = await expectStatus(dentist.get(patientPath), 200, 'detalhe do paciente');
     assert.equal(detail.patient.birth_date, '1990-02-01', 'DATE chega como texto, sem mudar de dia');
     const lippDetail = detail.questionnaires.find(item => item.id === lipp.id);
