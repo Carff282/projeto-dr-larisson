@@ -86,7 +86,8 @@ function createPortalPool(questionnaireKey = 'neuropsychological-assessment') {
                 is_demo: true,
                 assignment_id: assignment.id,
                 title: assignment.title,
-                completed_at: assignment.completed_at
+                completed_at: assignment.completed_at,
+                total_pending: '1' // COUNT(*) chega do pg como texto
               }]
             : []
         };
@@ -407,7 +408,10 @@ test('patient dashboard and clinic release enforce session isolation and one-tim
     headers: { Cookie: clinicCookie }
   });
   assert.equal(updates.status, 200);
-  assert.equal((await updates.json()).updates[0].assignment_id, assignmentId);
+  const updatesBody = await updates.json();
+  assert.equal(updatesBody.updates[0].assignment_id, assignmentId);
+  assert.equal(updatesBody.total, 1);
+  assert.equal('total_pending' in updatesBody.updates[0], false);
 
   const staffDetails = await fetch(`${server.url}/api/clinic/patients/${PATIENT_ID}`, {
     headers: { Cookie: staffCookie }

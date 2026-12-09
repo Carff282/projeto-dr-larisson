@@ -37,6 +37,26 @@ for (const panel of PANELS) {
   });
 }
 
+test('panel requests keep Accept: application/json when the caller adds its own headers', async () => {
+  const sent = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    sent.push(options.headers);
+    return { ok: true, status: 200, json: async () => ({ csrfToken: 'csrf-ficticio' }) };
+  };
+  try {
+    for (const dir of ['clinica/js', 'paciente/js']) {
+      sent.length = 0;
+      const url = `data:text/javascript,${encodeURIComponent(readFileSync(path.join(ROOT, dir, 'api.js'), 'utf8'))}`;
+      const { request } = await import(url);
+      await request('/api/teste', { method: 'POST', headers: { 'X-CSRF-Token': 'csrf-ficticio' } });
+      assert.deepEqual(sent.at(-1), { Accept: 'application/json', 'X-CSRF-Token': 'csrf-ficticio' }, dir);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('clinic panel has no role-based hiding left', () => {
   const html = readFileSync(path.join(ROOT, 'clinica/painel.html'), 'utf8');
   assert.doesNotMatch(html, /data-dentist-only/);

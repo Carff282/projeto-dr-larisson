@@ -10,8 +10,8 @@ export async function request(url, options = {}) {
   const response = await fetch(url, {
     credentials: 'same-origin',
     cache: 'no-store',
-    headers: { Accept: 'application/json', ...options.headers },
-    ...options
+    ...options,
+    headers: { Accept: 'application/json', ...options.headers }
   });
   if (response.status === 428) {
     window.location.replace('/paciente/seguranca/');

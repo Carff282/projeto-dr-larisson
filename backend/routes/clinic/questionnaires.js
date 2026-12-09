@@ -16,7 +16,8 @@ function registerQuestionnaireRoutes(router, {
       const { clinician } = req;
       const result = await pool.query(
         `SELECT p.id AS patient_id, p.display_name AS patient_name, p.is_demo,
-                qa.id AS assignment_id, qa.title, qa.completed_at
+                qa.id AS assignment_id, qa.title, qa.completed_at,
+                COUNT(*) OVER () AS total_pending
          FROM patient_questionnaire_assignments qa
          JOIN patients p ON p.id = qa.patient_id
          JOIN clinic_patient_access cpa ON cpa.patient_id = p.id
@@ -28,14 +29,17 @@ function registerQuestionnaireRoutes(router, {
          LIMIT 50`,
         [clinician.id]
       );
+      // A lista vem cortada em 50; o total deixa o painel avisar que há mais.
+      const total = Number(result.rows[0]?.total_pending || 0);
+      const updates = result.rows.map(({ total_pending: _total, ...update }) => update);
       await writeAudit(pool, {
         actorType: 'clinic',
         actorId: clinician.id,
         action: 'clinic.pending_questionnaire_updates_access',
         resourceType: 'patient_updates',
-        metadata: { updateCount: result.rows.length }
+        metadata: { updateCount: updates.length, totalPending: total }
       });
-      res.json({ updates: result.rows });
+      res.json({ updates, total });
     });
 
   router.post('/patients/:patientId/questionnaires', csrf.protectMutation,
