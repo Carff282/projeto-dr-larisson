@@ -95,6 +95,15 @@ test.describe('PostgreSQL', { skip }, () => {
     assert.ok(stored.rows.every(row => !row.key_hash.includes('10.0.0.1')));
   });
 
+  test('a clinic account cannot be created without saying its role', async () => {
+    await runMigrations(pool);
+    await assert.rejects(pool.query(
+      `INSERT INTO clinic_accounts (id, display_name, email, password_hash)
+       VALUES ($1, 'Sem papel', 'sem-papel@example.invalid', $2)`,
+      [randomUUID(), await hashPassword(CLINIC_PASSWORD)]
+    ), /professional_role/);
+  });
+
   test('security audit events are append-only in the database', async () => {
     await runMigrations(pool);
     const id = randomUUID();
