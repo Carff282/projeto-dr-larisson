@@ -92,3 +92,7 @@ test('raw-score confirmation checkbox keeps its natural size, beside its text', 
   assert.match(css, /\.portal-form-grid h3,\n\.portal-form-grid h4 \{\n  grid-column: 1 \/ -1;/);
   assert.match(css, /\.portal-form-grid > \.portal-field:has\(input\[type="checkbox"\]\) \{\n  grid-column: 1 \/ -1;/);
 });
+
+test('form grid fields keep their own height instead of stretching to the tallest neighbour', () => {
+  assert.match(PORTAL_CSS(), /\.portal-form-grid \{\n  display: grid;\n  grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);\n  align-items: start;/);
+});
