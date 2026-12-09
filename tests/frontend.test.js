@@ -111,3 +111,8 @@ test('questionnaire release form carries one short explanation, not three stacke
   assert.equal((form.match(/class="portal-(muted|demo-notice)"/g) || []).length, 1);
   assert.doesNotMatch(readFileSync(path.join(ROOT, 'clinica/js/questionarios.js'), 'utf8'), /não interpreta nem classifica/);
 });
+
+test('dentist step cards show the same status badge the patient sees', () => {
+  const source = readFileSync(path.join(ROOT, 'clinica/js/etapas.js'), 'utf8');
+  assert.match(source, /makeElement\('span', `portal-badge portal-badge--\$\{step\.status\}`, label\)/);
+});

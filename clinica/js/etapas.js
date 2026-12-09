@@ -27,7 +27,8 @@ export function renderSteps(steps) {
   for (const step of steps) {
     const item = makeElement('li', 'portal-timeline-item');
     const heading = makeElement('div', 'portal-timeline-heading');
-    heading.append(makeElement('h3', '', step.title));
+    const label = Object.fromEntries(STATUS_OPTIONS)[step.status] || 'Atualizada';
+    heading.append(makeElement('h3', '', step.title), makeElement('span', `portal-badge portal-badge--${step.status}`, label));
     item.append(heading, makeElement('p', '', step.summary));
     if (step.target_date) item.append(makeElement('small', 'portal-muted', `Data prevista: ${formatDate(step.target_date)}`));
     const controls = makeElement('div', 'portal-inline-form');
