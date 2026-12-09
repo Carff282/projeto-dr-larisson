@@ -65,3 +65,9 @@ test('panel dates use the viewer time zone: late-evening events keep their day, 
     assert.deepEqual(JSON.parse(output), ['09/12/2026', '15/03/1988', '2026-05-31', 'Não informado'], dir);
   }
 });
+
+test('patient panel checks the dashboard response before drawing it', () => {
+  const source = readFileSync(path.join(ROOT, 'paciente/js/painel.js'), 'utf8');
+  assert.match(source, /if \(!response\.ok\) throw new Error\(result\.error \|\| 'Não foi possível carregar seu acompanhamento\.'\)/);
+  assert.doesNotMatch(source, /\(await request\([^)]*\)\)\.json\(\)/);
+});

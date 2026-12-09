@@ -129,12 +129,18 @@ export function setupQuestionnaireDialog(reloadDashboard) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Não foi possível enviar suas respostas.');
       dialog.close();
-      await reloadDashboard();
-      showStatus(statusNode, 'Respostas enviadas para o seu dentista.', 'success');
     } catch (error) {
       showStatus(questionnaireStatus, error.message || 'Não foi possível enviar suas respostas.', 'error');
+      return;
     } finally {
       submitButton.disabled = false;
+    }
+    // As respostas já foram salvas e a janela fechou: o aviso vai para o status do painel.
+    try {
+      await reloadDashboard();
+      showStatus(statusNode, 'Respostas enviadas para o seu dentista.', 'success');
+    } catch {
+      showStatus(statusNode, 'Enviado, mas não foi possível atualizar a tela agora. Recarregue a página.', 'error');
     }
   });
 }
