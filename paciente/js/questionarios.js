@@ -84,6 +84,7 @@ export function renderQuestionnaires(assignments) {
   }
 
   for (const assignment of available) renderAssignment(assignment, list);
+  if (!available.length) list.append(makeElement('p', 'portal-empty', 'Nenhum questionário pendente no momento.'));
 
   if (completed.length) {
     const history = makeElement('details', 'portal-accordion portal-accordion--nested');

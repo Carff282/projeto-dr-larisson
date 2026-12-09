@@ -116,3 +116,8 @@ test('dentist step cards show the same status badge the patient sees', () => {
   const source = readFileSync(path.join(ROOT, 'clinica/js/etapas.js'), 'utf8');
   assert.match(source, /makeElement\('span', `portal-badge portal-badge--\$\{step\.status\}`, label\)/);
 });
+
+test('patient questionnaire list says when nothing is waiting to be answered', () => {
+  const source = readFileSync(path.join(ROOT, 'paciente/js/questionarios.js'), 'utf8');
+  assert.match(source, /if \(!available\.length\) list\.append\(makeElement\('p', 'portal-empty', 'Nenhum questionário pendente no momento\.'\)\);/);
+});
