@@ -71,3 +71,11 @@ test('patient panel checks the dashboard response before drawing it', () => {
   assert.match(source, /if \(!response\.ok\) throw new Error\(result\.error \|\| 'Não foi possível carregar seu acompanhamento\.'\)/);
   assert.doesNotMatch(source, /\(await request\([^)]*\)\)\.json\(\)/);
 });
+
+test('dentist-facing texts never call the user "médico"', () => {
+  const files = ['clinica/painel.html', 'backend/questionnaires.js', 'backend/routes/clinic/questionnaires.js',
+    ...moduleFiles('clinica/js').map(file => path.relative(ROOT, file))];
+  for (const file of files) {
+    assert.doesNotMatch(readFileSync(path.join(ROOT, file), 'utf8'), /\bm[ée]dic[oa]\b/i, file);
+  }
+});

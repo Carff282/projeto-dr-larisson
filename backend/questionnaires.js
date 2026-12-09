@@ -20,7 +20,7 @@ const QUESTIONS = [
       rawScoreEnabled: true,
       notes: [
         'Soma bruta: 1 ponto por resposta SIM.',
-        'O documento informa faixas 0, 1–3, 4–8 e 8–12: a pontuação 8 aparece em duas faixas. A interpretação por faixa está desativada até o médico definir o limite.'
+        'O documento informa faixas 0, 1–3, 4–8 e 8–12: a pontuação 8 aparece em duas faixas. A interpretação por faixa está desativada até o dentista definir o limite.'
       ]
     },
     instructions: 'Marque Sim ou Não, com base nas últimas semanas. Instrumento atribuído no documento fornecido à psicóloga Marilda Lipp.',
@@ -48,7 +48,7 @@ const QUESTIONS = [
       rawScoreEnabled: true,
       notes: [
         'Soma bruta: some os valores 1, 3 ou 5 selecionados nos 10 itens.',
-        'As faixas impressas se sobrepõem nos limites 10, 20, 30 e 40. A interpretação por faixa está desativada até o médico definir como tratar esses limites.'
+        'As faixas impressas se sobrepõem nos limites 10, 20, 30 e 40. A interpretação por faixa está desativada até o dentista definir como tratar esses limites.'
       ]
     },
     instructions: 'Pontue a tabela com base nas últimas duas semanas.',

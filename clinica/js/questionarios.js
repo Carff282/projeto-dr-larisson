@@ -35,9 +35,9 @@ function renderAnswers(assignment) {
 function renderLatestDecision(card, assignment) {
   const review = assignment.clinicalReview;
   const decision = makeElement('section', 'portal-clinical-decision');
-  decision.setAttribute('aria-label', 'Última decisão médica');
+  decision.setAttribute('aria-label', 'Última decisão clínica');
   decision.append(
-    makeElement('h4', '', 'Última confirmação médica'),
+    makeElement('h4', '', 'Última confirmação clínica'),
     makeElement('small', 'portal-muted', `Registrada por ${review.reviewerName} em ${formatDate(review.reviewedAt)}`)
   );
   decision.append(makeElement('p', '', review.confirmedRawScore !== null
@@ -80,7 +80,7 @@ function textareaField(labelText, name, rows, maxLength) {
 function renderReviewForm(assignment) {
   const form = makeElement('form', 'portal-panel portal-form-grid portal-clinical-review-form');
   form.append(makeElement('h4', '', assignment.clinicalReview
-    ? 'Registrar nova confirmação médica'
+    ? 'Registrar nova confirmação clínica'
     : 'Confirmar resultado e classificação'));
   if (assignment.rawScore !== null) {
     const confirmation = makeElement('div', 'portal-field');
@@ -98,13 +98,13 @@ function renderReviewForm(assignment) {
       'Este formulário não possui pré-soma automática. Registre o resultado manualmente, sem cálculo automático.'));
   }
 
-  const result = textareaField('Resultado confirmado pelo médico', 'clinicalResult', 3, 1000);
-  const classification = textareaField('Classificação para o tratamento (definida pelo médico)', 'clinicalClassification', 2, 240);
+  const result = textareaField('Resultado confirmado por você', 'clinicalResult', 3, 1000);
+  const classification = textareaField('Classificação para o tratamento (definida por você)', 'clinicalClassification', 2, 240);
   const formStatus = makeElement('p', 'portal-status');
   formStatus.setAttribute('role', 'status');
   formStatus.setAttribute('aria-live', 'polite');
   const submit = makeElement('button', 'portal-button portal-button--compact',
-    assignment.clinicalReview ? 'Registrar nova revisão' : 'Registrar confirmação médica');
+    assignment.clinicalReview ? 'Registrar nova revisão' : 'Registrar confirmação clínica');
   submit.type = 'submit';
   form.append(result.field, classification.field, formStatus, submit);
   form.addEventListener('submit', async event => {
@@ -118,7 +118,7 @@ function renderReviewForm(assignment) {
         clinicalClassification: classification.input.value
       });
       await state.loadPatient();
-      showStatus(statusNode, 'Confirmação médica registrada.', 'success');
+      showStatus(statusNode, 'Confirmação clínica registrada.', 'success');
     } catch (error) {
       showStatus(formStatus, error.message, 'error');
       submit.disabled = false;
@@ -180,9 +180,9 @@ function renderClinicalValidation(questionnaires) {
   if (!selected) return;
   notice.append(
     makeElement('strong', '', selected.clinicalValidation.rawScoreEnabled
-      ? 'Soma bruta disponível apenas para revisão médica.'
+      ? 'Soma bruta disponível apenas para a sua revisão.'
       : 'Soma bruta ainda não configurada.'),
-    makeElement('p', '', 'O sistema não interpreta nem classifica automaticamente. Depois de revisar as respostas, o médico confirma o resultado e registra a classificação para o tratamento.')
+    makeElement('p', '', 'O sistema não interpreta nem classifica automaticamente. Depois de revisar as respostas, você confirma o resultado e registra a classificação para o tratamento.')
   );
   const notes = makeElement('ul');
   for (const note of selected.clinicalValidation.notes) notes.append(makeElement('li', '', note));
