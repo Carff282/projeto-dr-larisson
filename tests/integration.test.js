@@ -149,6 +149,25 @@ test.describe('PostgreSQL', { skip }, () => {
     assert.equal(list.status, 200);
     assert.deepEqual((await list.json()).patients.map(patient => patient.id), [createdBody.patient.id]);
 
+    // As rotas de etapa reusam o mesmo parâmetro como coluna e em comparação: só o Postgres real pega o tipo.
+    const stepsUrl = `${url}/api/clinic/patients/${createdBody.patient.id}/steps`;
+    const step = await fetch(stepsUrl, {
+      method: 'POST',
+      headers: { ...headers, Cookie: cookie },
+      body: JSON.stringify({ title: 'Avaliação', summary: 'Primeira etapa.', status: 'completed' })
+    });
+    assert.equal(step.status, 201, await step.clone().text());
+    const { rows: [savedStep] } = await pool.query('SELECT id, completed_at FROM patient_treatment_steps');
+    assert.ok(savedStep.completed_at);
+    const stepUpdate = await fetch(`${stepsUrl}/${savedStep.id}`, {
+      method: 'PATCH',
+      headers: { ...headers, Cookie: cookie },
+      body: JSON.stringify({ status: 'in_progress' })
+    });
+    assert.equal(stepUpdate.status, 200, await stepUpdate.clone().text());
+    const { rows: [updatedStep] } = await pool.query('SELECT status, completed_at FROM patient_treatment_steps');
+    assert.deepEqual(updatedStep, { status: 'in_progress', completed_at: null });
+
     const detail = await fetch(`${url}/api/clinic/patients/${createdBody.patient.id}`, { headers: { Cookie: cookie } });
     assert.equal(detail.status, 200);
 
@@ -157,6 +176,8 @@ test.describe('PostgreSQL', { skip }, () => {
       'clinic.login',
       'clinic.patient_created_and_access_released',
       'clinic.patient_list_access',
+      'clinic.treatment_step_created',
+      'clinic.treatment_step_updated',
       'clinic.patient_record_access'
     ]);
   });

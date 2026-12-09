@@ -31,7 +31,7 @@ function registerStepRoutes(router, { pool, csrf, requireClinician, requireUuids
           `INSERT INTO patient_treatment_steps
              (id, patient_id, title, patient_summary, status, position, target_date, completed_at,
               created_by_clinic_account_id)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, CASE WHEN $5 = 'completed' THEN CURRENT_DATE END, $8)`,
+           VALUES ($1, $2, $3, $4, $5::text, $6, $7, CASE WHEN $5::text = 'completed' THEN CURRENT_DATE END, $8)`,
           [stepId, req.params.patientId, title, summary, status, position, targetDate, clinician.id]
         ),
         () => ({
@@ -61,8 +61,8 @@ function registerStepRoutes(router, { pool, csrf, requireClinician, requireUuids
         pool,
         client => client.query(
           `UPDATE patient_treatment_steps
-           SET status = $3,
-               completed_at = CASE WHEN $3 = 'completed' THEN COALESCE(completed_at, CURRENT_DATE) ELSE NULL END,
+           SET status = $3::text,
+               completed_at = CASE WHEN $3::text = 'completed' THEN COALESCE(completed_at, CURRENT_DATE) ELSE NULL END,
                updated_at = NOW()
            WHERE id = $1 AND patient_id = $2
            RETURNING id`,

@@ -42,3 +42,9 @@ test('clinic panel has no role-based hiding left', () => {
   assert.doesNotMatch(html, /data-dentist-only/);
   assert.doesNotMatch(readFileSync(path.join(ROOT, 'clinica/js/painel.js'), 'utf8'), /isDentist|professionalRole/);
 });
+
+test('step status select is visible, not wrapped in a screen-reader-only label', () => {
+  const source = readFileSync(path.join(ROOT, 'clinica/js/etapas.js'), 'utf8');
+  assert.doesNotMatch(source, /portal-sr-only/);
+  assert.match(source, /controls\.append\(statusSelect, save\)/);
+});

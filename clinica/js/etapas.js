@@ -31,7 +31,6 @@ export function renderSteps(steps) {
     item.append(heading, makeElement('p', '', step.summary));
     if (step.target_date) item.append(makeElement('small', 'portal-muted', `Data prevista: ${formatDate(step.target_date)}`));
     const controls = makeElement('div', 'portal-inline-form');
-    const label = makeElement('label', 'portal-sr-only', `Situação de ${step.title}`);
     const statusSelect = makeElement('select');
     statusSelect.setAttribute('aria-label', `Situação de ${step.title}`);
     addStatusOptions(statusSelect, step.status);
@@ -48,8 +47,7 @@ export function renderSteps(steps) {
         save.disabled = false;
       }
     });
-    label.append(statusSelect);
-    controls.append(label, save);
+    controls.append(statusSelect, save);
     item.append(controls);
     list.append(item);
   }
