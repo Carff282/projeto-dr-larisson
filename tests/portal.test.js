@@ -101,7 +101,8 @@ function createPortalPool(questionnaireKey = 'neuropsychological-assessment') {
       }
       if (sql.includes('FROM clinic_sessions cs')) {
         const session = sessions.get(values[0]);
-        return { rows: session ? [{ ...session }] : [] };
+        const dentistOnly = sql.includes("professional_role = 'dentist'");
+        return { rows: session && (!dentistOnly || session.professional_role === 'dentist') ? [{ ...session }] : [] };
       }
       if (sql.includes('FROM questionnaire_clinical_reviews')) {
         return {
@@ -324,7 +325,7 @@ test('patient dashboard and clinic release enforce session isolation and one-tim
     },
     body: JSON.stringify({ displayName: 'Paciente de Teste', email: 'novo@example.invalid' })
   });
-  assert.equal(staffCreate.status, 403);
+  assert.equal(staffCreate.status, 401);
 
   const staffReset = await fetch(`${server.url}/api/clinic/patients/${PATIENT_ID}/password-reset`, {
     method: 'POST',
@@ -336,7 +337,7 @@ test('patient dashboard and clinic release enforce session isolation and one-tim
     },
     body: '{}'
   });
-  assert.equal(staffReset.status, 403);
+  assert.equal(staffReset.status, 401);
 
   const release = await fetch(`${server.url}/api/clinic/patients/${PATIENT_ID}/questionnaires`, {
     method: 'POST',
@@ -401,7 +402,7 @@ test('patient dashboard and clinic release enforce session isolation and one-tim
   const staffUpdates = await fetch(`${server.url}/api/clinic/updates`, {
     headers: { Cookie: staffCookie }
   });
-  assert.equal(staffUpdates.status, 403);
+  assert.equal(staffUpdates.status, 401);
   const updates = await fetch(`${server.url}/api/clinic/updates`, {
     headers: { Cookie: clinicCookie }
   });
@@ -411,11 +412,7 @@ test('patient dashboard and clinic release enforce session isolation and one-tim
   const staffDetails = await fetch(`${server.url}/api/clinic/patients/${PATIENT_ID}`, {
     headers: { Cookie: staffCookie }
   });
-  assert.equal(staffDetails.status, 200);
-  const staffDetail = await staffDetails.json();
-  assert.equal(staffDetail.canReviewQuestionnaires, false);
-  assert.equal(staffDetail.questionnaires[0].answers, undefined);
-  assert.equal(staffDetail.questionnaires[0].questions, undefined);
+  assert.equal(staffDetails.status, 401);
 
   const clinicianDetails = await fetch(`${server.url}/api/clinic/patients/${PATIENT_ID}`, {
     headers: { Cookie: clinicCookie }
@@ -440,7 +437,7 @@ test('patient dashboard and clinic release enforce session isolation and one-tim
     },
     body: '{}'
   });
-  assert.equal(staffReview.status, 403);
+  assert.equal(staffReview.status, 401);
 
   const reviewUrl = `${server.url}/api/clinic/patients/${PATIENT_ID}/questionnaires/${assignmentId}/review`;
   const reviewHeaders = {
@@ -498,9 +495,7 @@ test('patient dashboard and clinic release enforce session isolation and one-tim
   const staffDetailsAfterReview = await fetch(`${server.url}/api/clinic/patients/${PATIENT_ID}`, {
     headers: { Cookie: staffCookie }
   });
-  const staffQuestionnaireAfterReview = (await staffDetailsAfterReview.json()).questionnaires[0];
-  assert.equal(staffQuestionnaireAfterReview.clinicalReview, undefined);
-  assert.equal(staffQuestionnaireAfterReview.clinical_classification, undefined);
+  assert.equal(staffDetailsAfterReview.status, 401);
 
   const revisedReview = await fetch(reviewUrl, {
     method: 'POST',
@@ -547,7 +542,7 @@ test('patient dashboard and clinic release enforce session isolation and one-tim
     },
     body: '{}'
   });
-  assert.equal(staffDeactivation.status, 403);
+  assert.equal(staffDeactivation.status, 401);
 
   const deactivation = await fetch(deactivationUrl, {
     method: 'POST',
@@ -695,7 +690,7 @@ test('patient questionnaire routes answer 404 for malformed assignment ids', asy
   assert.equal(anonymous.status, 401);
 });
 
-test('clinic staff can follow up and release questionnaires but only the dentist edits the record', async t => {
+test('only a dentist session reaches the clinic routes; other clinic accounts get 401 and no audit event', async t => {
   const server = await startPortalServer();
   t.after(() => server.close());
   const clinicCsrf = await issueCsrf(server, 'clinic/auth');
@@ -711,29 +706,16 @@ test('clinic staff can follow up and release questionnaires but only the dentist
   });
   const auditCount = server.pool.auditEvents.length;
 
-  const forbidden = [
+  for (const [method, path, body] of [
     ['PATCH', '', { displayName: 'Nome Alterado' }],
     ['POST', '/steps', { title: 'Etapa', summary: 'Resumo' }],
-    ['PATCH', `/steps/${ASSIGNMENT_ID}`, { status: 'completed' }],
-    ['POST', `/corrections/${ASSIGNMENT_ID}/review`]
-  ];
-  for (const [method, path, body] of forbidden) {
+    ['POST', '/questionnaires', { key: 'neuropsychological-assessment' }],
+    ['POST', '/records', { attendedOn: '2026-06-01', title: 'Consulta', summary: 'Resumo.' }]
+  ]) {
     const response = await asStaff(method, path, body);
-    assert.equal(response.status, 403, `${method} ${path}`);
+    assert.equal(response.status, 401, `${method} ${path}`);
   }
   assert.equal(server.pool.auditEvents.length, auditCount);
-
-  const release = await asStaff('POST', '/questionnaires', { key: 'neuropsychological-assessment' });
-  assert.equal(release.status, 201);
-
-  const record = await asStaff('POST', '/records', {
-    attendedOn: '2026-06-01',
-    title: 'Consulta de acompanhamento',
-    summary: 'Paciente estável.',
-    professionalNotes: 'Observação profissional fictícia.'
-  });
-  assert.equal(record.status, 201);
-  assert.ok(server.pool.auditEvents.slice(auditCount).some(event => event.action === 'clinic.treatment_record_created'));
 });
 
 test('a database failure during session lookup returns the route message as JSON', async t => {

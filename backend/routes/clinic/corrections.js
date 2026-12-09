@@ -4,11 +4,11 @@ const { withAuditedMutation } = require('../../audit');
 const { failsWith } = require('../failure');
 
 function registerCorrectionRoutes(router, {
-  pool, csrf, requireClinician, requireDentist, requireUuids, requirePatientAccess
+  pool, csrf, requireClinician, requireUuids, requirePatientAccess
 }) {
   router.post('/patients/:patientId/corrections/:requestId/review', csrf.protectMutation,
     failsWith('Falha ao registrar a revisão de uma solicitação cadastral.', 'Não foi possível registrar a revisão agora.'),
-    requireClinician, requireDentist, requireUuids('Solicitação não encontrada.', 'patientId', 'requestId'),
+    requireClinician, requireUuids('Solicitação não encontrada.', 'patientId', 'requestId'),
     requirePatientAccess('patientId'),
     async (req, res) => {
       const { clinician } = req;

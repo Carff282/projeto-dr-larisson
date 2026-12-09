@@ -37,12 +37,14 @@ for (const panel of PANELS) {
   });
 }
 
-test('clinic panel hides dentist-only controls until the role is known', () => {
+test('clinic panel has no role-based hiding left', () => {
   const html = readFileSync(path.join(ROOT, 'clinica/painel.html'), 'utf8');
-  const marked = [...html.matchAll(/<[^>]*data-dentist-only[^>]*>/g)].map(match => match[0]);
-  for (const control of ['create-patient-title', 'type="submit"', 'reset-patient-access', 'portal-panel portal-form-grid"', 'step-form']) {
-    assert.ok(marked.some(tag => tag.includes(control)), control);
-  }
-  assert.ok(marked.every(tag => /\shidden[\s>]/.test(tag)), 'começam escondidos');
-  assert.match(readFileSync(path.join(ROOT, 'clinica/js/painel.js'), 'utf8'), /querySelectorAll\('\[data-dentist-only\]'\)/);
+  assert.doesNotMatch(html, /data-dentist-only/);
+  assert.doesNotMatch(readFileSync(path.join(ROOT, 'clinica/js/painel.js'), 'utf8'), /isDentist|professionalRole/);
+});
+
+test('step status select is visible, not wrapped in a screen-reader-only label', () => {
+  const source = readFileSync(path.join(ROOT, 'clinica/js/etapas.js'), 'utf8');
+  assert.doesNotMatch(source, /portal-sr-only/);
+  assert.match(source, /controls\.append\(statusSelect, save\)/);
 });

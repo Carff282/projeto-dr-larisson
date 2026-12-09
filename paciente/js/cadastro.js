@@ -30,7 +30,7 @@ export function renderCorrectionRequests(requests = []) {
     item.append(
       makeElement('strong', '', FIELD_LABELS[request.requested_field] || 'Dado cadastral'),
       makeElement('span', `portal-badge portal-badge--${request.status === 'reviewed' ? 'completed' : 'pending'}`,
-        request.status === 'reviewed' ? 'Analisada pela equipe' : 'Aguardando análise'),
+        request.status === 'reviewed' ? 'Analisada pelo dentista' : 'Aguardando análise'),
       makeElement('p', '', request.message),
       makeElement('small', 'portal-muted', `Enviada em ${formatDate(request.created_at)}`)
     );
@@ -51,7 +51,7 @@ export function setupCorrectionForm(reloadDashboard) {
       if (!response.ok) throw new Error(result.error || 'Não foi possível enviar a solicitação.');
       form.reset();
       await reloadDashboard();
-      showStatus(correctionStatus, 'Solicitação enviada para a equipe da clínica.', 'success');
+      showStatus(correctionStatus, 'Solicitação enviada para o seu dentista.', 'success');
     } catch (error) {
       showStatus(correctionStatus, error.message || 'Não foi possível enviar a solicitação.', 'error');
     }

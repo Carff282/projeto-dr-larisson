@@ -14,14 +14,14 @@ function renderDashboard(data) {
   document.getElementById('metric-progress').textContent = `${completed}/${data.steps.length}`;
   document.getElementById('metric-progress-detail').textContent = data.steps.length
     ? `${Math.round(completed / data.steps.length * 100)}% das etapas registradas`
-    : 'Aguardando etapas da clínica';
+    : 'Aguardando etapas do dentista';
   const nextStep = data.steps.find(step => step.status === 'in_progress') ||
     data.steps.find(step => step.status === 'pending');
   document.getElementById('next-step-summary').textContent = nextStep
     ? `${nextStep.title} — ${nextStep.summary}`
     : data.steps.length
       ? 'Não há etapas pendentes no momento. Consulte o plano completo abaixo.'
-      : 'Sua equipe ainda não adicionou etapas ao plano.';
+      : 'Seu dentista ainda não adicionou etapas ao plano.';
   renderProgressChart(data.steps);
   renderVisitsChart(data.records);
   renderQuestionnaireChart(data.questionnaires);

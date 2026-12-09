@@ -7,10 +7,10 @@ const { failsWith } = require('../failure');
 
 const STEP_STATUSES = ['pending', 'in_progress', 'completed'];
 
-function registerStepRoutes(router, { pool, csrf, requireClinician, requireDentist, requireUuids, requirePatientAccess }) {
+function registerStepRoutes(router, { pool, csrf, requireClinician, requireUuids, requirePatientAccess }) {
   router.post('/patients/:patientId/steps', csrf.protectMutation,
     failsWith('Falha ao registrar uma etapa do tratamento.', 'Não foi possível registrar a etapa agora.'),
-    requireClinician, requireDentist, requirePatientAccess('patientId'),
+    requireClinician, requirePatientAccess('patientId'),
     async (req, res) => {
       const { clinician } = req;
       const title = cleanText(req.body?.title, 160);
@@ -31,7 +31,7 @@ function registerStepRoutes(router, { pool, csrf, requireClinician, requireDenti
           `INSERT INTO patient_treatment_steps
              (id, patient_id, title, patient_summary, status, position, target_date, completed_at,
               created_by_clinic_account_id)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, CASE WHEN $5 = 'completed' THEN CURRENT_DATE END, $8)`,
+           VALUES ($1, $2, $3, $4, $5::text, $6, $7, CASE WHEN $5::text = 'completed' THEN CURRENT_DATE END, $8)`,
           [stepId, req.params.patientId, title, summary, status, position, targetDate, clinician.id]
         ),
         () => ({
@@ -48,7 +48,7 @@ function registerStepRoutes(router, { pool, csrf, requireClinician, requireDenti
 
   router.patch('/patients/:patientId/steps/:stepId', csrf.protectMutation,
     failsWith('Falha ao atualizar o andamento de uma etapa.', 'Não foi possível atualizar a etapa agora.'),
-    requireClinician, requireDentist, requireUuids('Etapa não encontrada.', 'patientId', 'stepId'),
+    requireClinician, requireUuids('Etapa não encontrada.', 'patientId', 'stepId'),
     requirePatientAccess('patientId'),
     async (req, res) => {
       const { clinician } = req;
@@ -61,8 +61,8 @@ function registerStepRoutes(router, { pool, csrf, requireClinician, requireDenti
         pool,
         client => client.query(
           `UPDATE patient_treatment_steps
-           SET status = $3,
-               completed_at = CASE WHEN $3 = 'completed' THEN COALESCE(completed_at, CURRENT_DATE) ELSE NULL END,
+           SET status = $3::text,
+               completed_at = CASE WHEN $3::text = 'completed' THEN COALESCE(completed_at, CURRENT_DATE) ELSE NULL END,
                updated_at = NOW()
            WHERE id = $1 AND patient_id = $2
            RETURNING id`,

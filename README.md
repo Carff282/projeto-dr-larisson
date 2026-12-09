@@ -1,6 +1,6 @@
 # Área do Paciente — demonstração local
 
-Esta versão demonstra o fluxo de acompanhamento com uma conta fictícia: cadastro, etapas e histórico de tratamento, três gráficos de atividade, questionários liberados pela equipe e visualização das respostas pelo paciente e pela clínica.
+Esta versão demonstra o fluxo de acompanhamento com uma conta fictícia: cadastro, etapas e histórico de tratamento, três gráficos de atividade, questionários liberados pelo dentista e visualização das respostas pelo paciente e pelo dentista.
 
 > **Não use dados reais de pacientes nem publique esta aplicação.** Ela permanece bloqueada em `NODE_ENV=production` e não está preparada para dados de saúde em produção.
 
@@ -11,14 +11,14 @@ Esta versão demonstra o fluxo de acompanhamento com uma conta fictícia: cadast
 - Persistência local: PostgreSQL.
 - Acesso do paciente: `http://127.0.0.1:3000/paciente/`.
 - Acesso clínico: `http://127.0.0.1:3000/clinica/`.
-- Login de pacientes e da equipe clínica usam tabelas e cookies de sessão separados, com tokens opacos, cookies `HttpOnly`/`SameSite=Strict`, proteção CSRF e limite de tentativas.
-- Somente uma conta clínica com papel `dentist` pode criar/liberar acesso, redefinir a senha temporária e revisar respostas de questionários. Também só o `dentist` edita o cadastro do paciente, cria ou altera etapas do tratamento e marca pedidos de correção como analisados. Funcionários (`clinic_staff`) podem acompanhar dados clínicos autorizados, registrar atendimentos (inclusive observações profissionais) e liberar questionários, mas a API não lhes entrega o conteúdo das respostas. A redefinição é feita diretamente com a equipe, sem fluxo automático por e-mail.
+- Login de pacientes e do dentista usam tabelas e cookies de sessão separados, com tokens opacos, cookies `HttpOnly`/`SameSite=Strict`, proteção CSRF e limite de tentativas.
+- O projeto é de uso pessoal do dentista: ele é o único usuário da área clínica e faz tudo (criar e liberar acessos, redefinir senhas, editar cadastros, etapas, atendimentos, questionários e pedidos de correção). Só contas com papel `dentist` entram; qualquer outra conta clínica é recusada no login e na sessão. A redefinição de senha é pedida diretamente ao dentista, sem fluxo automático por e-mail.
 - O médico pode desativar o acesso do paciente pelo painel. A operação remove o e-mail de autenticação, invalida a senha e encerra sessões, mas preserva o prontuário e o e-mail de contato clínico. A conta fica identificada como desativada para consulta histórica.
 - A senha provisória expira em 24 horas e exige troca no primeiro acesso. Uma redefinição encerra as sessões anteriores.
 - O ambiente e as credenciais de demonstração são fictícios. O papel do usuário de demonstração é configurado pelo script local; isso não implementa verificação de identidade ou de registro profissional para uso real.
 - Todas as consultas de dados do paciente usam o identificador obtido pela sessão autenticada; o paciente não escolhe o próprio identificador.
 - As observações profissionais do histórico são retornadas somente à área clínica. A área do paciente recebe apenas o resumo marcado como visível.
-- O paciente pode solicitar correção cadastral sem editar o perfil diretamente; a equipe consulta e marca a solicitação como analisada.
+- O paciente pode solicitar correção cadastral sem editar o perfil diretamente; o dentista consulta e marca a solicitação como analisada.
 - As respostas são armazenadas em JSONB, associadas à versão do questionário liberado, e não são alteradas depois do envio.
 - Os gráficos mostram contagem de etapas, atendimentos e questionários; não calculam indicadores ou conclusões clínicas.
 
@@ -30,9 +30,9 @@ Os três formulários do PDF fornecido foram estruturados para esta demonstraç�
 2. Questionário de Avaliação Neuropsicológica — Adulto e Infantil.
 3. Questionário Simplificado Maciel I (QSM-DS-GB) — Grau de Bruxismo.
 
-O paciente só recebe acesso a um questionário depois que a equipe libera uma atribuição. Cada atribuição pode ser enviada uma única vez. O médico responsável consulta as respostas e marca a revisão.
+O paciente só recebe acesso a um questionário depois que o dentista libera uma atribuição. Cada atribuição pode ser enviada uma única vez. O médico responsável consulta as respostas e marca a revisão.
 
-**Sem interpretação clínica automática.** As somas do Lipp (1 ponto por SIM) e da folha de estresse/ansiedade (soma de 1, 3 ou 5 por item) são pré-somas auxiliares, exibidas somente ao médico. Ele precisa confirmar a pré-soma, registrar o resultado e escrever a classificação para o tratamento em texto livre; a API confere novamente a soma no servidor. O sistema não sugere categorias. O questionário Maciel não possui regra completa de soma: o médico registra o resultado manualmente. Cada decisão é guardada em histórico append-only. Pacientes e equipe sem papel de médico não recebem a classificação. Respostas concluídas aparecem no painel clínico quando o médico entra ou atualiza a página, sem notificação em tempo real. Consulte [VALIDACAO-CLINICA-QUESTIONARIOS.md](./docs/VALIDACAO-CLINICA-QUESTIONARIOS.md).
+**Sem interpretação clínica automática.** As somas do Lipp (1 ponto por SIM) e da folha de estresse/ansiedade (soma de 1, 3 ou 5 por item) são pré-somas auxiliares, exibidas somente ao médico. Ele precisa confirmar a pré-soma, registrar o resultado e escrever a classificação para o tratamento em texto livre; a API confere novamente a soma no servidor. O sistema não sugere categorias. O questionário Maciel não possui regra completa de soma: o médico registra o resultado manualmente. Cada decisão é guardada em histórico append-only. Pacientes não recebem a classificação. Respostas concluídas aparecem no painel clínico quando o médico entra ou atualiza a página, sem notificação em tempo real. Consulte [VALIDACAO-CLINICA-QUESTIONARIOS.md](./docs/VALIDACAO-CLINICA-QUESTIONARIOS.md).
 
 ## Preparação local
 
@@ -53,7 +53,7 @@ O paciente só recebe acesso a um questionário depois que a equipe libera uma a
    $env:ALLOW_CLINIC_SEED = "true"
    $env:CLINIC_EMAIL = "clinica-demo@example.invalid"
    $env:CLINIC_PASSWORD = "ClinicaDemo12345"
-   $env:CLINIC_NAME = "Equipe Clínica de Demonstração"
+   $env:CLINIC_NAME = "Dentista de Demonstração"
    npm run db:seed:clinic
    Remove-Item Env:ALLOW_CLINIC_SEED, Env:CLINIC_EMAIL, Env:CLINIC_PASSWORD, Env:CLINIC_NAME
    ```
@@ -97,10 +97,10 @@ Use os dados fictícios acima nas duas telas locais. Para parar o servidor, pres
 
 ## Suporte e solicitações do paciente
 
-- **Acesso e senha:** a conta é criada pela clínica. Se perder o acesso, o paciente solicita ajuda pelo canal de contato exibido no login; somente o médico gera uma senha temporária, que expira em 24 horas, exige troca no primeiro acesso e invalida as sessões anteriores. O paciente não deve enviar senha pelo WhatsApp.
+- **Acesso e senha:** a conta é criada pelo dentista. Se perder o acesso, o paciente solicita ajuda pelo canal de contato exibido no login; somente o médico gera uma senha temporária, que expira em 24 horas, exige troca no primeiro acesso e invalida as sessões anteriores. O paciente não deve enviar senha pelo WhatsApp.
 - **Correção cadastral:** o paciente envia uma solicitação pelo próprio painel; não altera diretamente o cadastro. A clínica analisa e registra a solicitação. O campo orienta a não incluir dados de saúde.
-- **Dúvidas clínicas:** o painel não é canal de urgência nem envia alertas em tempo real. O paciente deve usar o canal clínico acordado com a equipe; qualquer protocolo e prazo de retorno precisam ser definidos pela clínica antes de uso real.
-- **Navegação:** o site público leva à Área do Paciente e as páginas do portal retornam ao site. O login clínico não aparece na navegação pública; o endereço é distribuído separadamente à equipe responsável.
+- **Dúvidas clínicas:** o painel não é canal de urgência nem envia alertas em tempo real. O paciente deve usar o canal clínico acordado com o dentista; qualquer protocolo e prazo de retorno precisam ser definidos por ele antes de uso real.
+- **Navegação:** o site público leva à Área do Paciente e as páginas do portal retornam ao site. O login clínico não aparece na navegação pública; o endereço fica só com o dentista.
 
 ## Auditoria, retenção e privacidade
 
@@ -136,11 +136,11 @@ O teste cria um banco PostgreSQL temporário com nome aleatório na conexão de 
 
 ## Pendências antes de pacientes reais
 
-- Verificação de identidade, credenciais e registro do profissional, além de papéis e administração de contas clínicas. O campo de papel nesta demonstração não verifica registro profissional.
+- Verificação de identidade, credenciais e registro do profissional, além da administração da conta do dentista. O campo de papel nesta demonstração não verifica registro profissional.
 - Registro versionado das regras de cálculo informadas pelo médico e definição dos limites das faixas interpretativas que hoje se sobrepõem. A decisão clínica por paciente é registrada manualmente, mas isso não substitui aprovação formal de cada instrumento.
 - Assinatura/aprovação da política de retenção e descarte por categoria, incluindo validação jurídica dos prazos propostos, pedidos de titulares e rotina de backups.
 - Revisão de segurança e privacidade para o ambiente definitivo, HTTPS, rate limit compartilhado, monitoramento, gestão de segredos e plano de resposta a incidentes.
 - Agendamento, armazenamento externo, custódia da chave e teste de restauração no ambiente definitivo; o teste local da ferramenta já está disponível.
-- Validação com pacientes e equipe em ambiente apropriado, usando dados sintéticos até a aprovação dessas medidas.
+- Validação com pacientes em ambiente apropriado, usando dados sintéticos até a aprovação dessas medidas.
 
 Não há hospedagem, envio de e-mail, integração externa, cadastro de paciente real ou publicação nesta etapa.

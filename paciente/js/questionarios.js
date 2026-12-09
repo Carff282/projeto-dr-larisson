@@ -130,7 +130,7 @@ export function setupQuestionnaireDialog(reloadDashboard) {
       if (!response.ok) throw new Error(result.error || 'Não foi possível enviar suas respostas.');
       dialog.close();
       await reloadDashboard();
-      showStatus(statusNode, 'Respostas enviadas para a equipe da clínica.', 'success');
+      showStatus(statusNode, 'Respostas enviadas para o seu dentista.', 'success');
     } catch (error) {
       showStatus(questionnaireStatus, error.message || 'Não foi possível enviar suas respostas.', 'error');
     } finally {

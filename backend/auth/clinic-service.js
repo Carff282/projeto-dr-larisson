@@ -21,7 +21,10 @@ function createClinicAuthService({ pool, dummyPasswordHash }) {
       );
       const account = result.rows[0];
       const passwordMatches = await verifyPassword(password, account?.password_hash || dummyPasswordHash);
-      if (!account || account.disabled_at || !passwordMatches) return { ok: false };
+      // Projeto de uso pessoal do dentista: nenhuma outra conta clínica entra.
+      if (!account || account.disabled_at || account.professional_role !== 'dentist' || !passwordMatches) {
+        return { ok: false };
+      }
 
       const session = createSessionValues(account.id);
       await pool.query('DELETE FROM clinic_sessions WHERE expires_at <= NOW()');
@@ -52,6 +55,7 @@ function createClinicAuthService({ pool, dummyPasswordHash }) {
          WHERE cs.token_hash = $1
            AND cs.expires_at > NOW()
            AND ca.disabled_at IS NULL
+           AND ca.professional_role = 'dentist'
          LIMIT 1`,
         [hashToken(sessionToken)]
       );
