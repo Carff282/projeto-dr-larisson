@@ -291,4 +291,48 @@ test.describe('PostgreSQL', { skip }, () => {
       assert.ok(actions.has(action), action);
     }
   });
+
+  test('the real dentist account is created once, its password reset ends sessions, and both are audited', async () => {
+    const { createDentistAccount, resetDentistPassword } = require('../scripts/conta-dentista');
+    const { verifyPassword } = require('../backend/auth/password');
+    await runMigrations(pool);
+    // Uma conta de demonstração não impede a conta real.
+    await pool.query(
+      `INSERT INTO clinic_accounts (id, display_name, email, password_hash, professional_role, is_demo)
+       VALUES ($1, 'Demo', 'demo@example.invalid', $2, 'dentist', TRUE)`,
+      [randomUUID(), await hashPassword(CLINIC_PASSWORD)]
+    );
+
+    const created = await createDentistAccount(pool, { email: ' Dentista@Exemplo.com.br ', displayName: 'Dr. Teste' });
+    assert.equal(created.email, 'dentista@exemplo.com.br');
+    assert.ok(created.password.length >= 30);
+    const row = (await pool.query('SELECT * FROM clinic_accounts WHERE id = $1', [created.id])).rows[0];
+    assert.equal(row.professional_role, 'dentist');
+    assert.equal(row.is_demo, false);
+    assert.ok(await verifyPassword(created.password, row.password_hash));
+
+    await assert.rejects(createDentistAccount(pool, { email: 'outra@exemplo.com.br', displayName: 'Outra' }), /Já existe a conta de dentista dentista@exemplo\.com\.br/);
+    await assert.rejects(createDentistAccount(pool, { email: 'invalido', displayName: 'X' }), /e-mail válido/);
+
+    await pool.query(
+      `INSERT INTO clinic_sessions (id, clinic_account_id, token_hash, expires_at)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour')`,
+      [randomUUID(), created.id, 'a'.repeat(64)]
+    );
+    const reset = await resetDentistPassword(pool, { email: 'dentista@exemplo.com.br' });
+    assert.equal(reset.endedSessions, 1);
+    const hash = (await pool.query('SELECT password_hash FROM clinic_accounts WHERE id = $1', [created.id])).rows[0].password_hash;
+    assert.ok(await verifyPassword(reset.password, hash));
+    assert.equal(await verifyPassword(created.password, hash), false);
+    await assert.rejects(resetDentistPassword(pool, { email: 'demo@example.invalid' }), /Nenhuma conta de dentista ativa/);
+
+    const audit = await pool.query(
+      `SELECT action, actor_type, resource_id FROM security_audit_events
+       WHERE resource_type = 'clinic_account' ORDER BY occurred_at`
+    );
+    assert.deepEqual(audit.rows.map(event => [event.action, event.actor_type, event.resource_id]), [
+      ['clinic.dentist_account_created', 'system', created.id],
+      ['clinic.dentist_password_reset', 'system', created.id]
+    ]);
+  });
 });
