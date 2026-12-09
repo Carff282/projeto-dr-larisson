@@ -21,11 +21,6 @@ function createClinicMiddleware({ config, pool, dummyPasswordHash }) {
     next();
   }
 
-  function requireDentist(req, res, next) {
-    if (req.clinician.professional_role === 'dentist') return next();
-    res.status(403).json({ error: 'Somente o médico responsável pode criar acessos, redefinir senhas e registrar decisões clínicas.' });
-  }
-
   function requireUuids(notFoundMessage, ...params) {
     return (req, res, next) => {
       if (params.every(param => UUID_PATTERN.test(req.params[param]))) return next();
@@ -49,7 +44,7 @@ function createClinicMiddleware({ config, pool, dummyPasswordHash }) {
     };
   }
 
-  return { csrf, requireClinician, requireDentist, requireUuids, requirePatientAccess };
+  return { csrf, requireClinician, requireUuids, requirePatientAccess };
 }
 
 module.exports = { createClinicMiddleware };

@@ -127,7 +127,7 @@ function renderReviewForm(assignment) {
   return form;
 }
 
-export function renderQuestionnaires(assignments, canReviewQuestionnaires) {
+export function renderQuestionnaires(assignments) {
   const list = document.getElementById('clinic-questionnaire-list');
   list.replaceChildren();
   if (!assignments.length) {
@@ -145,7 +145,7 @@ export function renderQuestionnaires(assignments, canReviewQuestionnaires) {
     );
     card.append(heading, makeElement('p', 'portal-muted', `Disponibilizado em ${formatDate(assignment.released_at)}`));
 
-    if (assignment.status === 'completed' && canReviewQuestionnaires) {
+    if (assignment.status === 'completed') {
       card.append(renderAnswers(assignment));
       if (assignment.rawScore !== null) {
         card.append(makeElement('p', 'portal-score-summary',
@@ -167,8 +167,6 @@ export function renderQuestionnaires(assignments, canReviewQuestionnaires) {
       } else {
         card.append(form);
       }
-    } else if (assignment.status === 'completed') {
-      card.append(makeElement('p', 'portal-muted', 'Resposta recebida. A revisão do conteúdo é restrita ao médico responsável.'));
     }
     list.append(card);
   }

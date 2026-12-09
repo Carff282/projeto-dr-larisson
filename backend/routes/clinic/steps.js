@@ -7,10 +7,10 @@ const { failsWith } = require('../failure');
 
 const STEP_STATUSES = ['pending', 'in_progress', 'completed'];
 
-function registerStepRoutes(router, { pool, csrf, requireClinician, requireDentist, requireUuids, requirePatientAccess }) {
+function registerStepRoutes(router, { pool, csrf, requireClinician, requireUuids, requirePatientAccess }) {
   router.post('/patients/:patientId/steps', csrf.protectMutation,
     failsWith('Falha ao registrar uma etapa do tratamento.', 'Não foi possível registrar a etapa agora.'),
-    requireClinician, requireDentist, requirePatientAccess('patientId'),
+    requireClinician, requirePatientAccess('patientId'),
     async (req, res) => {
       const { clinician } = req;
       const title = cleanText(req.body?.title, 160);
@@ -48,7 +48,7 @@ function registerStepRoutes(router, { pool, csrf, requireClinician, requireDenti
 
   router.patch('/patients/:patientId/steps/:stepId', csrf.protectMutation,
     failsWith('Falha ao atualizar o andamento de uma etapa.', 'Não foi possível atualizar a etapa agora.'),
-    requireClinician, requireDentist, requireUuids('Etapa não encontrada.', 'patientId', 'stepId'),
+    requireClinician, requireUuids('Etapa não encontrada.', 'patientId', 'stepId'),
     requirePatientAccess('patientId'),
     async (req, res) => {
       const { clinician } = req;

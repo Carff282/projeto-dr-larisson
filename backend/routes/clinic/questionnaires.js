@@ -7,11 +7,11 @@ const { cleanText } = require('../../validation');
 const { failsWith } = require('../failure');
 
 function registerQuestionnaireRoutes(router, {
-  pool, csrf, requireClinician, requireDentist, requireUuids, requirePatientAccess
+  pool, csrf, requireClinician, requireUuids, requirePatientAccess
 }) {
   router.get('/updates',
     failsWith('Falha ao carregar as atualizações clínicas pendentes.', 'Não foi possível carregar as atualizações agora.'),
-    requireClinician, requireDentist,
+    requireClinician,
     async (req, res) => {
       const { clinician } = req;
       const result = await pool.query(
@@ -82,7 +82,7 @@ function registerQuestionnaireRoutes(router, {
 
   router.post('/patients/:patientId/questionnaires/:assignmentId/review', csrf.protectMutation,
     failsWith('Falha ao registrar a revisão de um questionário.', 'Não foi possível registrar a revisão agora.'),
-    requireClinician, requireDentist, requireUuids('Resposta não encontrada.', 'patientId', 'assignmentId'),
+    requireClinician, requireUuids('Resposta não encontrada.', 'patientId', 'assignmentId'),
     requirePatientAccess('patientId'),
     async (req, res) => {
       const { clinician } = req;

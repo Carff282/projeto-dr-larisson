@@ -94,6 +94,11 @@ test.describe('PostgreSQL', { skip }, () => {
        VALUES ($1, 'Dentista de Teste', $2, $3, 'dentist')`,
       [randomUUID(), CLINIC_EMAIL, await hashPassword(CLINIC_PASSWORD)]
     );
+    await pool.query(
+      `INSERT INTO clinic_accounts (id, display_name, email, password_hash, professional_role)
+       VALUES ($1, 'Outra conta', 'outra-conta@example.invalid', $2, 'clinic_staff')`,
+      [randomUUID(), await hashPassword(CLINIC_PASSWORD)]
+    );
     const app = createApp({
       pool,
       dummyPasswordHash: await hashPassword('senha-dummy-ficticia-para-teste'),
@@ -108,6 +113,13 @@ test.describe('PostgreSQL', { skip }, () => {
     const { csrfToken } = await csrfResponse.json();
     const csrfCookie = csrfResponse.headers.get('set-cookie').split(';', 1)[0];
     const headers = { Origin: ORIGIN, 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken };
+
+    const refused = await fetch(`${url}/api/clinic/auth/login`, {
+      method: 'POST',
+      headers: { ...headers, Cookie: csrfCookie },
+      body: JSON.stringify({ email: 'outra-conta@example.invalid', password: CLINIC_PASSWORD })
+    });
+    assert.equal(refused.status, 401, 'só o dentista entra');
 
     const login = await fetch(`${url}/api/clinic/auth/login`, {
       method: 'POST',

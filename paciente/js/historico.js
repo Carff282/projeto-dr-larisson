@@ -6,7 +6,7 @@ export function renderSteps(steps) {
   const list = document.getElementById('treatment-steps');
   list.replaceChildren();
   if (!steps.length) {
-    list.append(makeElement('li', 'portal-empty', 'A equipe ainda não disponibilizou etapas do acompanhamento.'));
+    list.append(makeElement('li', 'portal-empty', 'Seu dentista ainda não disponibilizou etapas do acompanhamento.'));
     return;
   }
 
@@ -25,7 +25,7 @@ export function renderRecords(records) {
   const list = document.getElementById('treatment-records');
   list.replaceChildren();
   if (!records.length) {
-    list.append(makeElement('li', 'portal-empty', 'A equipe ainda não disponibilizou atendimentos no histórico.'));
+    list.append(makeElement('li', 'portal-empty', 'Seu dentista ainda não disponibilizou atendimentos no histórico.'));
     return;
   }
   for (const record of records) {

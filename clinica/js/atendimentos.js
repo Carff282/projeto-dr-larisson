@@ -18,7 +18,7 @@ export function renderRecords(records) {
     if (record.professional_notes) {
       const details = makeElement('details', 'portal-private-notes');
       details.append(
-        makeElement('summary', '', 'Observação profissional (somente equipe)'),
+        makeElement('summary', '', 'Observação profissional (visível só para você)'),
         makeElement('p', '', record.professional_notes)
       );
       item.append(details);

@@ -16,10 +16,10 @@ function invalidatedPasswordHash() {
   return `scrypt$32768$8$1$${randomBytes(16).toString('hex')}$${randomBytes(64).toString('hex')}`;
 }
 
-function registerPatientRoutes(router, { pool, csrf, requireClinician, requireDentist, requirePatientAccess }) {
+function registerPatientRoutes(router, { pool, csrf, requireClinician, requirePatientAccess }) {
   router.post('/patients', csrf.protectMutation,
     failsWith('Falha ao criar uma conta de paciente.', 'Não foi possível criar o acesso agora.'),
-    requireClinician, requireDentist,
+    requireClinician,
     async (req, res) => {
       const { clinician } = req;
       const displayName = cleanText(req.body?.displayName, 120);
@@ -79,7 +79,7 @@ function registerPatientRoutes(router, { pool, csrf, requireClinician, requireDe
 
   router.post('/patients/:patientId/password-reset', csrf.protectMutation,
     failsWith('Falha ao redefinir a senha de uma conta de paciente.', 'Não foi possível redefinir a senha agora.'),
-    requireClinician, requireDentist, requirePatientAccess('patientId'),
+    requireClinician, requirePatientAccess('patientId'),
     async (req, res) => {
       const { clinician } = req;
       const firstAccessPassword = temporaryPassword();
@@ -123,7 +123,7 @@ function registerPatientRoutes(router, { pool, csrf, requireClinician, requireDe
 
   router.post('/patients/:patientId/access-deactivation', csrf.protectMutation,
     failsWith('Falha ao desativar o acesso de uma conta de paciente.', 'Não foi possível desativar o acesso agora.'),
-    requireClinician, requireDentist, requirePatientAccess('patientId'),
+    requireClinician, requirePatientAccess('patientId'),
     async (req, res) => {
       const { clinician } = req;
       const result = await withAuditedMutation(
@@ -268,24 +268,14 @@ function registerPatientRoutes(router, { pool, csrf, requireClinician, requireDe
         patient: profile.rows[0],
         steps: steps.rows,
         records: records.rows,
-        canReviewQuestionnaires: clinician.professional_role === 'dentist',
-        questionnaires: clinician.professional_role === 'dentist'
-          ? assignments.rows.map(assignment => ({
-              ...assignment,
-              rawScore: assignment.status === 'completed'
-                ? calculateRawScore(assignment.key, assignment.answers, assignment.questions, assignment.version)
-                : null,
-              clinicalReviewHistory: assignment.clinical_review_history || [],
-              clinicalReview: assignment.clinical_review_history?.[0] || null
-            }))
-          : assignments.rows.map(({ id, title, status, released_at, completed_at, reviewed_at }) => ({
-              id,
-              title,
-              status,
-              released_at,
-              completed_at,
-              reviewed_at
-            })),
+        questionnaires: assignments.rows.map(assignment => ({
+          ...assignment,
+          rawScore: assignment.status === 'completed'
+            ? calculateRawScore(assignment.key, assignment.answers, assignment.questions, assignment.version)
+            : null,
+          clinicalReviewHistory: assignment.clinical_review_history || [],
+          clinicalReview: assignment.clinical_review_history?.[0] || null
+        })),
         correctionRequests: correctionRequests.rows,
         availableQuestionnaires: Array.from(
           QUESTIONNAIRE_BY_KEY.values(),
@@ -318,7 +308,7 @@ function registerPatientRoutes(router, { pool, csrf, requireClinician, requireDe
 
   router.patch('/patients/:patientId', csrf.protectMutation,
     failsWith('Falha ao atualizar dados cadastrais do paciente.', 'Não foi possível atualizar o cadastro agora.'),
-    requireClinician, requireDentist, requirePatientAccess('patientId'),
+    requireClinician, requirePatientAccess('patientId'),
     async (req, res) => {
       const { clinician } = req;
       const displayName = cleanText(req.body?.displayName, 120);

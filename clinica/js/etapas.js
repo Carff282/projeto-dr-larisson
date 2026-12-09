@@ -30,13 +30,6 @@ export function renderSteps(steps) {
     heading.append(makeElement('h3', '', step.title));
     item.append(heading, makeElement('p', '', step.summary));
     if (step.target_date) item.append(makeElement('small', 'portal-muted', `Data prevista: ${formatDate(step.target_date)}`));
-    if (!state.isDentist) {
-      item.append(makeElement('span', `portal-badge portal-badge--${step.status}`,
-        STATUS_OPTIONS.find(([value]) => value === step.status)?.[1] || 'Atualizada'));
-      list.append(item);
-      continue;
-    }
-
     const controls = makeElement('div', 'portal-inline-form');
     const label = makeElement('label', 'portal-sr-only', `Situação de ${step.title}`);
     const statusSelect = makeElement('select');
