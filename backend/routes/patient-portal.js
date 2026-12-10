@@ -11,6 +11,9 @@ const { withAuditedMutation, writeAudit } = require('../audit');
 const { UUID_PATTERN } = require('../validation');
 const { failsWith, handleRouteFailure } = require('./failure');
 
+// Pedidos de correção esperando o dentista; revisar um libera o envio de outro.
+const MAX_PENDING_CORRECTIONS = 5;
+
 function createPatientPortalRouter({ config, pool, dummyPasswordHash }) {
   const router = express.Router();
   const cookies = cookieNames(config.secureCookies);
@@ -106,23 +109,41 @@ function createPatientPortalRouter({ config, pool, dummyPasswordHash }) {
         return res.status(400).json({ error: 'Selecione um dado cadastral e descreva a solicitação em até 500 caracteres.' });
       }
 
-      await withAuditedMutation(
+      const requestId = await withAuditedMutation(
         pool,
-        client => client.query(
-          `INSERT INTO patient_profile_correction_requests
-             (id, patient_id, requested_field, message)
-           VALUES ($1, $2, $3, $4)`,
-          [randomUUID(), patient.id, field, message]
-        ),
-        () => ({
+        async client => {
+          // Trava a linha do paciente: dois envios ao mesmo tempo não passam juntos do limite.
+          await client.query('SELECT id FROM patients WHERE id = $1 FOR UPDATE', [patient.id]);
+          const pending = await client.query(
+            `SELECT COUNT(*)::int AS total FROM patient_profile_correction_requests
+             WHERE patient_id = $1 AND status = 'pending'`,
+            [patient.id]
+          );
+          if (pending.rows[0].total >= MAX_PENDING_CORRECTIONS) return null;
+          const id = randomUUID();
+          await client.query(
+            `INSERT INTO patient_profile_correction_requests
+               (id, patient_id, requested_field, message)
+             VALUES ($1, $2, $3, $4)`,
+            [id, patient.id, field, message]
+          );
+          return id;
+        },
+        id => id && {
           actorType: 'patient',
           actorId: patient.id,
           patientId: patient.id,
           action: 'patient.profile_correction_requested',
           resourceType: 'profile_correction_request',
+          resourceId: id,
           metadata: { requestedField: field }
-        })
+        }
       );
+      if (!requestId) {
+        return res.status(429).json({
+          error: `Você já tem ${MAX_PENDING_CORRECTIONS} solicitações aguardando o seu dentista. Aguarde a revisão para enviar outra.`
+        });
+      }
       res.status(201).json({ submitted: true });
     });
 
