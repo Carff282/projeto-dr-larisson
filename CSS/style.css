@@ -1507,8 +1507,14 @@ textarea:focus-visible {
     font-size: 0.97rem;
   }
 
+  .contact-info a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
+
   .btn-header {
-    min-height: 42px;
+    min-height: 44px;
     margin-left: auto;
     padding: 10px 15px;
     font-size: 0.78rem;
@@ -1679,11 +1685,6 @@ textarea:focus-visible {
     font-size: 0.72rem;
   }
 
-  .nav-toggle {
-    width: 40px;
-    height: 40px;
-  }
-
   .hero-ctas .btn {
     width: 100%;
   }
@@ -1694,8 +1695,16 @@ textarea:focus-visible {
   }
 
   .carousel-control {
+    position: relative;
     width: 32px;
     height: 32px;
+  }
+
+  /* Botão fica com 32px para caber o depoimento, mas a área de toque continua com 44px. */
+  .carousel-control::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
   }
 }
 

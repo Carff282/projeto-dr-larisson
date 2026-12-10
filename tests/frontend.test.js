@@ -68,6 +68,31 @@ test('shared request keeps Accept: application/json when the caller adds its own
   }
 });
 
+test('site finish: short hero title, unbroken prices, tab icon and link preview', () => {
+  const html = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const heroTitle = html.match(/<h1 id="hero-title">([^<]*)<\/h1>/)[1].trim();
+  assert.ok(heroTitle.length <= 60, `título do topo com ${heroTitle.length} caracteres`);
+  for (const [, price] of html.matchAll(/<p class="price">([^<]*)<\/p>/g)) {
+    assert.doesNotMatch(price, /R\$ |\d /, `preço pode quebrar no meio: ${price}`);
+  }
+  assert.match(html, /<link rel="icon" type="image\/png" sizes="32x32" href="\.\/assets\/icone-32\.png">/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/[^"]+\/assets\/img-logo\.jpg">/);
+  for (const file of ['icone-32.png', 'icone-180.png', 'img-logo.jpg']) assert.ok(existsSync(path.join(ROOT, 'assets', file)), file);
+  for (const page of ['clinica/index.html', 'clinica/painel.html', 'paciente/index.html', 'paciente/painel.html', 'paciente/seguranca.html']) {
+    assert.match(readFileSync(path.join(ROOT, page), 'utf8'), /<link rel="icon"[^>]*href="\/assets\/icone-32\.png">/, page);
+  }
+});
+
+test('mobile touch targets on the site are at least 44px', () => {
+  const css = readFileSync(path.join(ROOT, 'CSS/style.css'), 'utf8');
+  const mobile = css.slice(css.indexOf('@media (max-width: 760px)'));
+  assert.match(mobile, /\.btn-header \{\s*min-height: 44px;/);
+  assert.match(mobile, /\.contact-info a \{[^}]*min-height: 44px;/);
+  assert.doesNotMatch(mobile, /\.nav-toggle \{\s*width: 40px;/);
+  // Setas do carrossel: 32px visíveis + 6px de área de toque de cada lado = 44px.
+  assert.match(mobile, /\.carousel-control::after \{[^}]*inset: -6px;/);
+});
+
 test('clinic panel has no role-based hiding left', () => {
   const html = readFileSync(path.join(ROOT, 'clinica/painel.html'), 'utf8');
   assert.doesNotMatch(html, /data-dentist-only/);
