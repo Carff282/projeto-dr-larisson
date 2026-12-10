@@ -302,6 +302,18 @@ test.describe('PostgreSQL', { skip }, () => {
       clinicalResult: 'Resultado manual fictício.', clinicalClassification: 'Classificação fictícia.', confirmedRawScore: null
     }), 200, 'confirmação médica sem pré-soma');
     await expectStatus(dentist.send('POST', `${patientPath}/corrections/${detail.correctionRequests[0].id}/review`), 200, 'analisar correção');
+    // Limite de 5 pedidos pendentes: com 1 revisado, cabem mais 5; o sexto pendente é recusado.
+    const correction = { field: 'phone', message: 'Outro pedido fictício.' };
+    for (let i = 0; i < 5; i += 1) {
+      await expectStatus(patient.send('POST', '/api/patient/profile/corrections', correction), 201, `pedido pendente ${i + 1}`);
+    }
+    await expectStatus(patient.send('POST', '/api/patient/profile/corrections', correction), 429, 'sexto pedido pendente recusado');
+    const correctionAudit = await pool.query(
+      `SELECT e.resource_id FROM security_audit_events e
+       JOIN patient_profile_correction_requests r ON r.id = e.resource_id
+       WHERE e.action = 'patient.profile_correction_requested'`
+    );
+    assert.equal(correctionAudit.rowCount, 6, 'cada pedido gravado tem seu evento com o id do pedido');
 
     const reset = await expectStatus(dentist.send('POST', `${patientPath}/password-reset`), 200, 'redefinir acesso');
     assert.ok(reset.temporaryPassword);

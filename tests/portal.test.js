@@ -37,7 +37,7 @@ function createPortalPool(questionnaireKey = 'neuropsychological-assessment') {
     async query(sql, values = []) {
       if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [] };
       if (sql.includes('INSERT INTO security_audit_events')) {
-        auditEvents.push({ action: values[4], ipAddress: values[8] });
+        auditEvents.push({ action: values[4], resourceId: values[6], ipAddress: values[8] });
         return { rows: [], rowCount: 1 };
       }
       if (sql.includes('FROM patient_questionnaire_assignments qa') && sql.includes('LEFT JOIN LATERAL')) {
@@ -137,6 +137,11 @@ function createPortalPool(questionnaireKey = 'neuropsychological-assessment') {
         return { rows, rowCount: rows.length };
       }
       if (sql.includes('FROM patient_treatment_steps')) return { rows: [] };
+      if (sql.startsWith('SELECT id FROM patients WHERE id = $1 FOR UPDATE')) return { rows: [{ id: values[0] }] };
+      if (sql.includes('COUNT(*)::int AS total FROM patient_profile_correction_requests')) {
+        const total = correctionRequests.filter(item => item.patient_id === values[0] && item.status === 'pending').length;
+        return { rows: [{ total }] };
+      }
       if (sql.includes('FROM patient_profile_correction_requests') && sql.includes('WHERE patient_id = $1')) {
         return { rows: correctionRequests.filter(request => request.patient_id === values[0]) };
       }
@@ -578,6 +583,39 @@ test('patient dashboard and clinic release enforce session isolation and one-tim
     body: '{}'
   });
   assert.equal(duplicateDeactivation.status, 409);
+});
+
+test('a patient keeps at most 5 correction requests waiting, and each one is audited with its id', async t => {
+  const server = await startPortalServer();
+  t.after(() => server.close());
+  const patientCookie = `paciente_session=${PATIENT_TOKEN}`;
+
+  async function requestCorrection() {
+    const csrf = await issueCsrf(server, 'auth');
+    return fetch(`${server.url}/api/patient/profile/corrections`, {
+      method: 'POST',
+      headers: {
+        Origin: ORIGIN,
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrf.csrfToken,
+        Cookie: `${patientCookie}; ${csrf.cookie}`
+      },
+      body: JSON.stringify({ field: 'phone', message: 'Telefone novo fictício.' })
+    });
+  }
+
+  for (let i = 0; i < 5; i += 1) assert.equal((await requestCorrection()).status, 201, `pedido ${i + 1}`);
+  const blocked = await requestCorrection();
+  assert.equal(blocked.status, 429);
+  assert.match((await blocked.json()).error, /5 solicitações aguardando/);
+
+  const audited = server.pool.auditEvents.filter(event => event.action === 'patient.profile_correction_requested');
+  assert.equal(audited.length, 5, 'o pedido recusado não gera evento');
+  const dashboard = await (await fetch(`${server.url}/api/patient/dashboard`, { headers: { Cookie: patientCookie } })).json();
+  assert.deepEqual(
+    audited.map(event => event.resourceId).sort(),
+    dashboard.correctionRequests.map(request => request.id).sort()
+  );
 });
 
 test('unscored questionnaire requires a manual clinician result without a numeric score', async t => {
