@@ -1,5 +1,5 @@
 import { postJson, request } from './api.js';
-import { formatDate, makeElement, showStatus } from './dom.js';
+import { formatDate, makeElement, showStatus } from '../../compartilhado/dom.js';
 
 const statusNode = document.getElementById('panel-status');
 const dialog = document.getElementById('questionnaire-dialog');

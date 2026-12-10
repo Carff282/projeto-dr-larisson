@@ -1,5 +1,5 @@
 import { mutate, request } from './api.js';
-import { makeElement, showStatus } from './dom.js';
+import { makeElement, showStatus } from '../../compartilhado/dom.js';
 import { state, statusNode } from './state.js';
 import { renderProfile, setupProfile } from './cadastro.js';
 import { renderSteps, setupSteps } from './etapas.js';

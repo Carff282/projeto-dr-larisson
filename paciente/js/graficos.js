@@ -1,4 +1,4 @@
-import { localDay } from './dom.js';
+import { localDay } from '../../compartilhado/dom.js';
 
 function formatMonth(date) {
   return new Intl.DateTimeFormat('pt-BR', { month: 'short' }).format(date);

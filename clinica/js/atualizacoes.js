@@ -1,5 +1,5 @@
 import { request } from './api.js';
-import { formatDate, makeElement, showStatus } from './dom.js';
+import { formatDate, makeElement, showStatus } from '../../compartilhado/dom.js';
 import { state, statusNode } from './state.js';
 
 const updatesSection = document.getElementById('clinic-updates');
