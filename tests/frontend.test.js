@@ -16,6 +16,17 @@ function moduleFiles(dir) {
   return readdirSync(path.join(ROOT, dir)).filter(name => name.endsWith('.js')).map(name => path.join(ROOT, dir, name));
 }
 
+function checkModules(dir) {
+  for (const file of moduleFiles(dir)) {
+    const source = readFileSync(file, 'utf8');
+    execFileSync(process.execPath, ['--input-type=module', '--check'], { input: source });
+    assert.doesNotMatch(source, /innerHTML|outerHTML|insertAdjacentHTML/, file);
+    for (const [, specifier] of source.matchAll(/^import .* from '(\.\.?\/[^']+)';$/gm)) {
+      assert.ok(existsSync(path.resolve(path.dirname(file), specifier)), `${file} -> ${specifier}`);
+    }
+  }
+}
+
 for (const panel of PANELS) {
   test(`${panel.html} loads its ES module entry point`, () => {
     const html = readFileSync(path.join(ROOT, panel.html), 'utf8');
@@ -24,20 +35,22 @@ for (const panel of PANELS) {
   });
 
   test(`${panel.dir} modules parse, import existing files and never use innerHTML`, () => {
-    const files = moduleFiles(panel.dir);
-    assert.ok(files.length > 3, 'painel dividido em módulos');
-    for (const file of files) {
-      const source = readFileSync(file, 'utf8');
-      execFileSync(process.execPath, ['--input-type=module', '--check'], { input: source });
-      assert.doesNotMatch(source, /innerHTML|outerHTML|insertAdjacentHTML/, file);
-      for (const [, specifier] of source.matchAll(/^import .* from '(\.\/[^']+)';$/gm)) {
-        assert.ok(existsSync(path.resolve(path.dirname(file), specifier)), `${file} -> ${specifier}`);
-      }
-    }
+    assert.ok(moduleFiles(panel.dir).length > 3, 'painel dividido em módulos');
+    checkModules(panel.dir);
   });
 }
 
-test('panel requests keep Accept: application/json when the caller adds its own headers', async () => {
+test('both panels share one copy of the DOM helpers and the CSRF/request code', () => {
+  checkModules('compartilhado');
+  for (const dir of ['clinica/js', 'paciente/js']) {
+    assert.equal(existsSync(path.join(ROOT, dir, 'dom.js')), false, `${dir}/dom.js deveria vir de compartilhado/`);
+    const api = readFileSync(path.join(ROOT, dir, 'api.js'), 'utf8');
+    assert.match(api, /from '\.\.\/\.\.\/compartilhado\/api\.js'/, dir);
+    assert.doesNotMatch(api, /fetch\(/, `${dir}/api.js não deve repetir o fetch`);
+  }
+});
+
+test('shared request keeps Accept: application/json when the caller adds its own headers', async () => {
   const sent = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, options) => {
@@ -45,13 +58,11 @@ test('panel requests keep Accept: application/json when the caller adds its own 
     return { ok: true, status: 200, json: async () => ({ csrfToken: 'csrf-ficticio' }) };
   };
   try {
-    for (const dir of ['clinica/js', 'paciente/js']) {
-      sent.length = 0;
-      const url = `data:text/javascript,${encodeURIComponent(readFileSync(path.join(ROOT, dir, 'api.js'), 'utf8'))}`;
-      const { request } = await import(url);
-      await request('/api/teste', { method: 'POST', headers: { 'X-CSRF-Token': 'csrf-ficticio' } });
-      assert.deepEqual(sent.at(-1), { Accept: 'application/json', 'X-CSRF-Token': 'csrf-ficticio' }, dir);
-    }
+    const url = `data:text/javascript,${encodeURIComponent(readFileSync(path.join(ROOT, 'compartilhado/api.js'), 'utf8'))}`;
+    const { getCsrfToken, sendRequest } = await import(url);
+    await sendRequest('/api/teste', { method: 'POST', headers: { 'X-CSRF-Token': 'csrf-ficticio' } });
+    assert.deepEqual(sent.at(-1), { Accept: 'application/json', 'X-CSRF-Token': 'csrf-ficticio' });
+    assert.equal(await getCsrfToken('/api/auth/csrf'), 'csrf-ficticio');
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -70,7 +81,7 @@ test('step status select is visible, not wrapped in a screen-reader-only label',
 });
 
 test('panel dates use the viewer time zone: late-evening events keep their day, plain dates never shift', () => {
-  for (const dir of ['clinica/js', 'paciente/js']) {
+  for (const dir of ['compartilhado']) {
     // Node 18 não detecta sozinho que um .js fora de "type": "module" é ESM; data: URL funciona em todas as versões.
     const url = `data:text/javascript,${encodeURIComponent(readFileSync(path.join(ROOT, dir, 'dom.js'), 'utf8'))}`;
     const output = execFileSync(process.execPath, ['--input-type=module', '-e', `

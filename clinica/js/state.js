@@ -1,5 +1,5 @@
 import { mutate } from './api.js';
-import { showStatus } from './dom.js';
+import { showStatus } from '../../compartilhado/dom.js';
 
 // Estado compartilhado entre as seções do painel; painel.js preenche as funções de recarga.
 export const state = {

@@ -1,4 +1,4 @@
-import { formatDate, makeElement } from './dom.js';
+import { formatDate, makeElement } from '../../compartilhado/dom.js';
 import { bindPatientForm } from './state.js';
 
 export function renderRecords(records) {

@@ -1,5 +1,5 @@
 import { mutate } from './api.js';
-import { formatDate, makeElement, showStatus } from './dom.js';
+import { formatDate, makeElement, showStatus } from '../../compartilhado/dom.js';
 import { bindPatientForm, patientUrl, state, statusNode } from './state.js';
 
 const STATUS_OPTIONS = [

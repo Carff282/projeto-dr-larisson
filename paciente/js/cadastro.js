@@ -1,5 +1,5 @@
 import { postJson } from './api.js';
-import { formatDate, makeElement, showStatus } from './dom.js';
+import { formatDate, makeElement, showStatus } from '../../compartilhado/dom.js';
 
 const FIELD_LABELS = {
   display_name: 'Nome',

@@ -42,6 +42,7 @@ function createApp({ config, pool, dummyPasswordHash }) {
   app.use('/assets', express.static(path.join(PROJECT_ROOT, 'assets'), { dotfiles: 'deny', fallthrough: false }));
   app.use('/CSS', express.static(path.join(PROJECT_ROOT, 'CSS'), { dotfiles: 'deny', fallthrough: false }));
   app.use('/site', express.static(path.join(PROJECT_ROOT, 'site'), { dotfiles: 'deny', fallthrough: false }));
+  app.use('/compartilhado', express.static(path.join(PROJECT_ROOT, 'compartilhado'), { dotfiles: 'deny', fallthrough: false }));
 
   app.get(/^\/paciente$/, (req, res) => res.redirect(308, '/paciente/'));
   app.get('/paciente/', (req, res) => res.sendFile(path.join(PATIENT_ROOT, 'index.html')));

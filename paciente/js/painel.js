@@ -1,5 +1,5 @@
 import { postJson, request } from './api.js';
-import { showStatus } from './dom.js';
+import { showStatus } from '../../compartilhado/dom.js';
 import { renderProgressChart, renderQuestionnaireChart, renderVisitsChart } from './graficos.js';
 import { renderRecords, renderSteps } from './historico.js';
 import { renderCorrectionRequests, renderProfile, setupCorrectionForm } from './cadastro.js';

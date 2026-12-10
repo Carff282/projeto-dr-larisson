@@ -1,5 +1,5 @@
 import { mutate } from './api.js';
-import { formatDate, showStatus } from './dom.js';
+import { formatDate, showStatus } from '../../compartilhado/dom.js';
 import { bindPatientForm, patientUrl, state, statusNode } from './state.js';
 
 const credentialDialog = document.getElementById('access-credential-dialog');

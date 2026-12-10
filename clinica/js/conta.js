@@ -1,5 +1,5 @@
 import { mutate } from './api.js';
-import { showStatus } from './dom.js';
+import { showStatus } from '../../compartilhado/dom.js';
 
 export function setupAccount() {
   const form = document.getElementById('clinic-password-form');

@@ -1,4 +1,4 @@
-import { formatDate, makeElement } from './dom.js';
+import { formatDate, makeElement } from '../../compartilhado/dom.js';
 
 const STEP_LABELS = { pending: 'Próxima etapa', in_progress: 'Em andamento', completed: 'Concluída' };
 

@@ -286,6 +286,11 @@ test('site script is served while server-side scripts are not public', async t =
   const siteScript = await fetch(`${server.url}/site/js/main.js`);
   assert.equal(siteScript.status, 200);
   assert.match(siteScript.headers.get('content-type'), /javascript/);
+  for (const file of ['dom.js', 'api.js']) {
+    const shared = await fetch(`${server.url}/compartilhado/${file}`);
+    assert.equal(shared.status, 200, `/compartilhado/${file}`);
+    assert.match(shared.headers.get('content-type'), /javascript/);
+  }
 
   for (const file of ['backup.js', 'migrate.js', 'seed-clinic.js', 'seed-demo.js', 'main.js']) {
     assert.equal((await fetch(`${server.url}/scripts/${file}`)).status, 404, `/scripts/${file}`);
